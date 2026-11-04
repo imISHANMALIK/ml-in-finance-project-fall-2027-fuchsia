@@ -1,0 +1,374 @@
+{
+ "load": {
+  "rows": 1023552,
+  "firms": 237711,
+  "max_stmt": "2012-12-31",
+  "max_default": "2013-05-31"
+ },
+ "identities": [
+  {
+   "formula": "prof_operations = rev_operating - COGS",
+   "rows_checked": 1023375,
+   "pct_satisfied": 99.99
+  },
+  {
+   "formula": "ROA = prof_operations*100/asst_tot",
+   "rows_checked": 1023525,
+   "pct_satisfied": 99.994
+  },
+  {
+   "formula": "ROE = profit*100/eqty_tot",
+   "rows_checked": 950614,
+   "pct_satisfied": 99.989
+  },
+  {
+   "formula": "ROA = profit*100/asst_tot   (slide 36 definition)",
+   "rows_checked": 1023524,
+   "pct_satisfied": 1.61
+  }
+ ],
+ "reconstruction_filled": {
+  "prof_operations": 0,
+  "rev_operating": 153
+ },
+ "target": {
+  "removed_2012": 185639,
+  "removed_post_default": 2897,
+  "kept_rows": 835016,
+  "kept_firms": 224524,
+  "defaults": 11336,
+  "base_rate": 0.013575787769336156,
+  "by_year": [
+   {
+    "year": 2007,
+    "rows": 144251,
+    "defaults": 1260,
+    "rate": 0.008734774802254404
+   },
+   {
+    "year": 2008,
+    "rows": 161383,
+    "defaults": 1945,
+    "rate": 0.01205207487777523
+   },
+   {
+    "year": 2009,
+    "rows": 170549,
+    "defaults": 2687,
+    "rate": 0.015755002961025864
+   },
+   {
+    "year": 2010,
+    "rows": 174674,
+    "defaults": 2881,
+    "rate": 0.016493582330512842
+   },
+   {
+    "year": 2011,
+    "rows": 184159,
+    "defaults": 2563,
+    "rate": 0.013917321445055631
+   }
+  ]
+ },
+ "imputation_cells_filled": 59742,
+ "selection": {
+  "vif": {
+   "quick_ratio": 4.224,
+   "cash_ratio": 2.795,
+   "ocf_ratio": 1.854,
+   "current_ratio": 2.857,
+   "debt_to_asset": 14.562,
+   "liab_to_asset": 15.685,
+   "Liabilities_TangibleAssets_Ratio": 1.246,
+   "debt_to_networth": 1.101,
+   "dscr": 1.629,
+   "asset_coverage": 1.5,
+   "ebit_to_interest": 1.074,
+   "tie": 1.01,
+   "roa": 5048.692,
+   "roe": 1.32,
+   "operating_margin": 1.215,
+   "ebit_to_assets": 5049.174,
+   "Adj_NetIncome_to_Assets": 5.676,
+   "asset_turnover_ratio": 1.328,
+   "eqty_tot": 4.015,
+   "cash_and_equiv": 1.453,
+   "asst_tot": 3.689
+  },
+  "pool": [
+   "quick_ratio",
+   "cash_ratio",
+   "ocf_ratio",
+   "current_ratio",
+   "Liabilities_TangibleAssets_Ratio",
+   "debt_to_networth",
+   "dscr",
+   "asset_coverage",
+   "ebit_to_interest",
+   "tie",
+   "roe",
+   "operating_margin",
+   "asset_turnover_ratio",
+   "eqty_tot",
+   "cash_and_equiv",
+   "asst_tot",
+   "liab_to_asset",
+   "Adj_NetIncome_to_Assets"
+  ],
+  "dropped": [
+   {
+    "dropped": "roa",
+    "kept": "ebit_to_assets",
+    "corr": 1.0
+   },
+   {
+    "dropped": "debt_to_asset",
+    "kept": "liab_to_asset",
+    "corr": 0.962
+   },
+   {
+    "dropped": "ebit_to_assets",
+    "kept": "Adj_NetIncome_to_Assets",
+    "corr": 0.889
+   }
+  ]
+ },
+ "walk_forward": [
+  {
+   "variant": "A_leak_free",
+   "train_window": "2007-2007",
+   "test_year": 2008,
+   "n_train": 144251,
+   "n_test": 161383,
+   "AUC_GAM": 0.8206015048165164,
+   "AUC_Logit": 0.32525936619728985,
+   "AUC_DT": 0.7939085185170495,
+   "AUC_XGB": 0.8296099641894468,
+   "AUC_XGB_raw": 0.8415389679643063
+  },
+  {
+   "variant": "A_leak_free",
+   "train_window": "2007-2008",
+   "test_year": 2009,
+   "n_train": 305634,
+   "n_test": 170549,
+   "AUC_GAM": 0.8178368474091313,
+   "AUC_Logit": 0.7816071431192326,
+   "AUC_DT": 0.8048441970540097,
+   "AUC_XGB": 0.8289246243470672,
+   "AUC_XGB_raw": 0.8360946397757206
+  },
+  {
+   "variant": "A_leak_free",
+   "train_window": "2007-2009",
+   "test_year": 2010,
+   "n_train": 476183,
+   "n_test": 174674,
+   "AUC_GAM": 0.8112194712398086,
+   "AUC_Logit": 0.7792094179244516,
+   "AUC_DT": 0.7950306671493989,
+   "AUC_XGB": 0.8237587310671567,
+   "AUC_XGB_raw": 0.8284955611591619
+  },
+  {
+   "variant": "A_leak_free",
+   "train_window": "2007-2010",
+   "test_year": 2011,
+   "n_train": 650857,
+   "n_test": 184159,
+   "AUC_GAM": 0.8289815830911039,
+   "AUC_Logit": 0.807058163917509,
+   "AUC_DT": 0.8072575158947237,
+   "AUC_XGB": 0.8350177113858027,
+   "AUC_XGB_raw": 0.8411820585957758
+  },
+  {
+   "variant": "B_full_sample",
+   "train_window": "2007-2007",
+   "test_year": 2008,
+   "n_train": 144251,
+   "n_test": 161383,
+   "AUC_GAM": 0.827894205904667,
+   "AUC_Logit": 0.8106591433257646,
+   "AUC_DT": 0.811011188044794,
+   "AUC_XGB": 0.8341525637077871,
+   "AUC_XGB_raw": 0.8415389679643063
+  },
+  {
+   "variant": "B_full_sample",
+   "train_window": "2007-2008",
+   "test_year": 2009,
+   "n_train": 305634,
+   "n_test": 170549,
+   "AUC_GAM": 0.8224570917387937,
+   "AUC_Logit": 0.8043943541054559,
+   "AUC_DT": 0.8000020337208159,
+   "AUC_XGB": 0.831462033048511,
+   "AUC_XGB_raw": 0.8360946397757206
+  },
+  {
+   "variant": "B_full_sample",
+   "train_window": "2007-2009",
+   "test_year": 2010,
+   "n_train": 476183,
+   "n_test": 174674,
+   "AUC_GAM": 0.8163979850284896,
+   "AUC_Logit": 0.7984337197641213,
+   "AUC_DT": 0.7982723513059322,
+   "AUC_XGB": 0.8267796885418432,
+   "AUC_XGB_raw": 0.8284955611591619
+  },
+  {
+   "variant": "B_full_sample",
+   "train_window": "2007-2010",
+   "test_year": 2011,
+   "n_train": 650857,
+   "n_test": 184159,
+   "AUC_GAM": 0.8309590897329755,
+   "AUC_Logit": 0.8109297447747241,
+   "AUC_DT": 0.8086197513619153,
+   "AUC_XGB": 0.8357422007891068,
+   "AUC_XGB_raw": 0.8411820585957758
+  }
+ ],
+ "bootstrap": [
+  {
+   "variant": "A_leak_free",
+   "model": "GAM",
+   "mean": 0.8291507470710856,
+   "std": 0.00422158103740894,
+   "min": 0.8192873100341654,
+   "max": 0.8418375755214853,
+   "n_boot": 200
+  },
+  {
+   "variant": "A_leak_free",
+   "model": "Logit",
+   "mean": 0.8071094855334988,
+   "std": 0.0041694699886195,
+   "min": 0.7985079386112158,
+   "max": 0.8223164006247055,
+   "n_boot": 200
+  },
+  {
+   "variant": "A_leak_free",
+   "model": "DT",
+   "mean": 0.8070525310367772,
+   "std": 0.004262395043499013,
+   "min": 0.7967343505642928,
+   "max": 0.8224006670902908,
+   "n_boot": 200
+  },
+  {
+   "variant": "A_leak_free",
+   "model": "XGB",
+   "mean": 0.8350273217176063,
+   "std": 0.003995156139231192,
+   "min": 0.8252999462367752,
+   "max": 0.8466202745699055,
+   "n_boot": 200
+  },
+  {
+   "variant": "A_leak_free",
+   "model": "XGB_raw",
+   "mean": 0.8410742957270976,
+   "std": 0.004005862449209743,
+   "min": 0.8300903277964085,
+   "max": 0.8515323558189019,
+   "n_boot": 200
+  },
+  {
+   "variant": "B_full_sample",
+   "model": "GAM",
+   "mean": 0.8309822950679789,
+   "std": 0.004258983346135146,
+   "min": 0.8219488482591188,
+   "max": 0.8414133802603062,
+   "n_boot": 200
+  },
+  {
+   "variant": "B_full_sample",
+   "model": "Logit",
+   "mean": 0.8108719985104013,
+   "std": 0.00435433986865331,
+   "min": 0.7997519222621217,
+   "max": 0.8205431612157453,
+   "n_boot": 200
+  },
+  {
+   "variant": "B_full_sample",
+   "model": "DT",
+   "mean": 0.8084995041113632,
+   "std": 0.004552599255569767,
+   "min": 0.7972265303086723,
+   "max": 0.8200620974904618,
+   "n_boot": 200
+  },
+  {
+   "variant": "B_full_sample",
+   "model": "XGB",
+   "mean": 0.8357049763997173,
+   "std": 0.004032885654051835,
+   "min": 0.8257763755219241,
+   "max": 0.8463677436530238,
+   "n_boot": 200
+  },
+  {
+   "variant": "B_full_sample",
+   "model": "XGB_raw",
+   "mean": 0.8411612430611131,
+   "std": 0.004010792483827266,
+   "min": 0.8312960747995973,
+   "max": 0.8520687609485237,
+   "n_boot": 200
+  }
+ ],
+ "ablation": [
+  {
+   "model": "all 8",
+   "auc_2011": 0.8109297447747241
+  },
+  {
+   "model": "without cash_and_equiv",
+   "auc_2011": 0.8108795396472342
+  },
+  {
+   "model": "without asset_turnover_ratio",
+   "auc_2011": 0.8107885507764309
+  },
+  {
+   "model": "without both",
+   "auc_2011": 0.810737361613832
+  }
+ ],
+ "final_gam": {
+  "n": 835016,
+  "edof": 132.55001060451374,
+  "loglik": -48492.95560264545,
+  "AIC": 97251.01122649993,
+  "AICc": 97251.05427250448,
+  "pseudo_r2_mcfadden": 0.8082500872864821
+ },
+ "calibration": {
+  "auc_2011": 0.8309590897329755,
+  "actual": 0.013917321445055631,
+  "raw_mean": 0.013296979540122992,
+  "step1_mean": 0.010750464737440985,
+  "step2_mean": 0.021945829226325687,
+  "world_rate": 0.028,
+  "sample_base_rate": 0.013575787769336156,
+  "brier_raw": 0.012561930399025251,
+  "brier_step1": 0.013339075057976397,
+  "logloss_raw": 0.05947854886660869,
+  "logloss_step1": 0.06304604768625222
+ },
+ "deployment": {
+  "rows": 1023552,
+  "mean_pd": 0.022885002513535417,
+  "median_pd": 0.014018328279495375,
+  "min_pd": 0.0005669433512035568,
+  "max_pd": 0.10513525277523937,
+  "nan": 0
+ }
+}
