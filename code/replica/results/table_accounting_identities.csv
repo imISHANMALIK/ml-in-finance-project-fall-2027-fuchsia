@@ -1,0 +1,5 @@
+formula,rows_checked,pct_satisfied
+prof_operations = rev_operating - COGS,1023375,99.99
+ROA = prof_operations*100/asst_tot,1023525,99.994
+ROE = profit*100/eqty_tot,950614,99.989
+ROA = profit*100/asst_tot   (slide 36 definition),1023524,1.61

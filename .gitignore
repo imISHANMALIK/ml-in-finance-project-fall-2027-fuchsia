@@ -1,0 +1,8 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+# raw training data is ~300 MB (over GitHub's 100 MB file limit): keep it local
+code/data/*.csv
+# raw training data (~300 MB) and the 90 MB per-row prediction dump are regenerable: keep local
+code/replica/results/pd_predictions_all_rows.csv

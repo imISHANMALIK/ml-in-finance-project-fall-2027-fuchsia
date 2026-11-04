@@ -40,6 +40,7 @@ from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 from statsmodels.nonparametric.smoothers_lowess import lowess
 
+import deck_plots
 import predictor
 from predictor import WORLD_RATE, apply_lowess_all, calibrate_2, predict_lowess_pd_efficient
 from preprocessor import (ALL_VARS, ARTIFACT_DIR, FINAL_VARS, KEYS, MEDIAN_PKL, WINSOR_ALPHA,
@@ -219,6 +220,8 @@ def walk_forward_comparison(Xw, y, years, n_total, out_dir):
             log(f"{variant} {row['train_window']} -> {test_y}: GAM {row['AUC_GAM']:.4f} "
                 f"Logit {row['AUC_Logit']:.4f} DT {row['AUC_DT']:.4f} "
                 f"XGB {row['AUC_XGB']:.4f} XGB_raw {row['AUC_XGB_raw']:.4f}")
+            if variant.startswith("B"):
+                extra.setdefault("roc_B", {})[test_y] = (yte, {k: p[k] for k in ("GAM", "Logit", "DT")})
             if test_y == 2011:
                 pred2011[variant] = dict(p=p, y=yte)
                 if variant.startswith("B"):
@@ -362,6 +365,8 @@ def calibrate(gam_2007_2010, F2011, y11, base_rate, n_total, out_dir):
     print({k: round(float(v), 6) for k, v in res.items()})
     tab.to_csv(out_dir / "table_calibration_deciles.csv")
     plot_calibration(cal_meta, tab, y11, pred_test, auc11, out_dir / "fig_calibration_roc.png")
+    deck_plots.plot_calibration_step1(cal_meta, out_dir / "fig_calibration_step1.png")
+    deck_plots.plot_calibration_step2(base_rate, WORLD_RATE, out_dir / "fig_calibration_step2.png")
     cal_meta["S"], cal_meta["T"] = base_rate, WORLD_RATE
     return cal_meta, res
 
@@ -383,6 +388,7 @@ def estimator(raw, out_dir):
 
     section("1. ACCOUNTING-IDENTITY VALIDATION + RECONSTRUCTION  (slide 9)")
     res["identities"] = validate_identities(raw)
+    deck_plots.identities_table(res["identities"], out_dir)
     before = raw[["prof_operations", "rev_operating"]].isna().sum()
     raw = fin_acc(raw)
     after = raw[["prof_operations", "rev_operating"]].isna().sum()
@@ -420,6 +426,8 @@ def estimator(raw, out_dir):
     section(f"5. WINSORIZATION  (slide 13)  alpha = {WINSOR_ALPHA:.1%} per tail, all observations to 2012")
     bounds = compute_winsor_bounds(R_all, WINSOR_ALPHA)
     Xw = winsorize_with_bounds(R_imp, bounds)
+    deck_plots.plot_winsorization(R_imp, "Adj_NetIncome_to_Assets", [0.005, 0.01, 0.025, 0.05],
+                                  out_dir / "fig_winsorization.png")
     assert not Xw.isna().any().any()
     btab = pd.DataFrame(bounds).T
     print(btab.round(4).to_string())
@@ -427,13 +435,18 @@ def estimator(raw, out_dir):
 
     section("6. FEATURE SELECTION  (slides 14-16)")
     res["selection"] = select_features(Xw, y, out_dir)
+    deck_plots.vif_table(Xw, out_dir)
 
     section("7. MODEL SELECTION: walk-forward  Logit vs Decision Tree vs Logistic GAM  (slides 17-18)")
     res["walk_forward"], pred2011, extra = walk_forward_comparison(Xw, y, years.values, len(d), out_dir)
     meta = extra["meta_B"]
+    deck_plots.plot_walk_forward_roc(extra["roc_B"], res["walk_forward"], out_dir / "fig_walk_forward_roc.png")
 
     section(f"8. BOOTSTRAP AUC, {N_BOOT} resamples of the 2011 test set  (slide 19)")
     res["bootstrap"] = bootstrap_auc(pred2011, out_dir)
+    pB = pred2011["B_full_sample"]
+    boot = deck_plots.bootstrap_roc_curves(pB["y"], {k: pB["p"][k] for k in ("GAM", "Logit", "DT")}, N_BOOT)
+    deck_plots.plot_bootstrap_roc(boot, N_BOOT, out_dir / "fig_bootstrap_roc.png")
 
     section("8b. ABLATION with simple logistic regression, train<=2010 test 2011  (slide 15)")
     res["ablation"] = ablation(Xw, y, years.values, meta)
@@ -453,6 +466,8 @@ def estimator(raw, out_dir):
     (out_dir / "final_gam_summary.txt").write_text(buf.getvalue())
     plot_lowess_curves(meta, out_dir / "fig_lowess_curves.png")
     plot_partial_dependence(final_gam, out_dir / "fig_partial_dependence.png")
+    deck_plots.plot_lowess_single(meta, out_dir)
+    deck_plots.plot_pdp_single(final_gam, out_dir)
 
     section("10. CALIBRATION  (slides 26-27)")
     y11 = y[years.values == 2011]
