@@ -11,9 +11,10 @@ financial ratios, calibrated to a 2.8 % world default rate).
 │   ├── original/               the team's original repo + Fuchsia_Pitch_Deck.pdf
 │   └── replica/                from-scratch replication (see replica/README.md)
 │       ├── estimator.py        training, validation, calibration, all plots
+│       ├── artifacts/          fitted .pkl models
 │       ├── deck_plots.py       one figure/table per data visual in the pitch deck
 │       ├── preprocessor.py / predictor.py / harness.py
-│       └── results/            tables, figures, results.json (per-row predictions CSV is git-ignored)
+│       └── results/            tables, figures, results.json
 └── writeup/
     └── project_update_replication.{tex,pdf}
 ```

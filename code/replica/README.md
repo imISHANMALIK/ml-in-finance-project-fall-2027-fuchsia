@@ -13,22 +13,23 @@ replica/
 ├── harness.py        CLI: --input_csv / --output_csv, runs predictor.prediction
 ├── predictor.py      inference: LOWESS transform -> Logistic GAM -> calibration (steps 1 and 2)
 ├── preprocessor.py   accounting reconstruction, ratios, median imputation, winsorization
-├── estimator.py      training, model selection, validation, calibration, plots, saves the pkls
+├── estimator.py      training, model selection, validation, calibration, saves artifacts + results
+├── deck_plots.py     one figure/table per data visual in the pitch deck
 ├── requirements.txt
-├── results/          tables, figures, results.json  (+ results_log.txt)
-└── *.pkl             written by estimator.py, read by predictor.py / preprocessor.py
-    ├── meta_data_for_lowess_final.pkl                    LOWESS bins + curves per variable
-    ├── median_imputer_by_legal_struct_ateco_sector.pkl   granular / ATECO / legal / global medians
-    ├── winsor_bounds.pkl                                 per-variable winsorization bounds
-    ├── final_gam_model.pkl                               final Logistic GAM
-    └── calibration_metadata.pkl                          step-1 LOWESS curve, base rate S, world rate T
+├── artifacts/        fitted pieces (.pkl): written by estimator.py, read by predictor.py / preprocessor.py
+│   ├── meta_data_for_lowess_final.pkl                    LOWESS bins + curves per variable
+│   ├── median_imputer_by_legal_struct_ateco_sector.pkl   granular / ATECO / legal / global medians
+│   ├── winsor_bounds.pkl                                 per-variable winsorization bounds
+│   ├── final_gam_model.pkl                               final Logistic GAM
+│   └── calibration_metadata.pkl                          step-1 LOWESS curve, base rate S, world rate T
+└── results/          tables, figures (lowess/, pdp/), results.json, results_log.txt
 ```
 
 ## Usage
 
 ```
 pip install -r requirements.txt
-python3 estimator.py ../data/train-2025.csv results      # train + write pkls and results/ (~4-5 min)
+python3 estimator.py ../data/train-2025.csv results      # train + write artifacts/ and results/ (~4-5 min)
 python3 harness.py --input_csv <input> --output_csv <output>   # score new firm-years
 ```
 
@@ -73,9 +74,8 @@ the step-1 PD and `def_flag`.
 
 ## Notes
 
-- Walk-forward is run in two variants: **A** learns the LOWESS curves on the training window only;
-  **B** learns them once on all kept rows, which is how the repo's estimator works. The deck's slide 18
-  numbers correspond to B. Both are reported in `results/table_walk_forward.csv`.
+- Walk-forward learns the LOWESS curves on the training window only (leak-free). Results are in
+  `results/table_walk_forward.csv`.
 - The winsorization α is not stated on slide 13 (it says it was chosen by inspecting several levels);
   0.5 % per tail is this replication's choice.
 - Slide 28 excludes firms with total assets below €1.5MM and non-Italian / financial / insurance firms;

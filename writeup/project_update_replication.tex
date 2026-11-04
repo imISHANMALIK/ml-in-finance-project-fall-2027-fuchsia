@@ -8,7 +8,8 @@
 \usepackage{parskip}
 \usepackage{array}
 \usepackage{amssymb}
-\graphicspath{{../../code/replica/results/}}
+\usepackage{needspace}
+\graphicspath{{../code/replica/results/}}
 \setlist[itemize]{leftmargin=1.4em,itemsep=3pt,topsep=2pt}
 \titleformat{\section}{\large\bfseries}{\thesection.}{0.6em}{}[\titlerule]
 \titlespacing*{\section}{0pt}{14pt}{6pt}
@@ -33,8 +34,8 @@
 %-------------------------------------------------------------
 \section{Preliminary Results}
 \begin{itemize}
-  \item We rebuilt the whole model from scratch: \textbf{835,016 firm-years, 224,524 firms and 11,336 defaults} are left after cleaning (average default rate \textbf{1.36\%}).
-  \item The \textbf{final Logistic GAM reaches an AUC of 0.831 on 2011}, and the GAM beats Logit and Tree in every test year.
+  \item We rebuilt the whole model from scratch, and \textbf{835,016 firm-years, 224,524 firms and 11,336 defaults} are left after cleaning, which gives an average default rate of \textbf{1.36\%}.
+  \item The \textbf{final Logistic GAM reaches an AUC of 0.829 on 2011 data}, and the GAM beats Logit and Tree in every test year.
   \item \textbf{XGBoost is about 0.01 better} than the GAM, but it is a black box and its probabilities are not calibrated. That is why we still keep the GAM.
 \end{itemize}
 
@@ -49,7 +50,7 @@
 \end{tikzpicture}
 \end{center}
 
-\textbf{Test AUC by year.} Train on all years before the test year, test on the next one. Higher is better.
+\textbf{The table below shows the test AUC by year.} We train each model on all years before the test year and test it on the next one, and a higher AUC is better.
 
 \begin{center}
 \small
@@ -59,26 +60,37 @@
 \hline
 \textbf{Test year} & \textbf{Logit} & \textbf{Tree} & \textbf{GAM (final)} & \textbf{XGBoost} & \textbf{XGBoost (raw ratios)}\\
 \hline
-2008 & 0.811 & 0.811 & \textbf{0.828} & 0.834 & 0.842\\
-2009 & 0.804 & 0.800 & \textbf{0.822} & 0.831 & 0.836\\
-2010 & 0.798 & 0.798 & \textbf{0.816} & 0.827 & 0.829\\
-2011 & 0.811 & 0.809 & \textbf{0.831} & 0.836 & 0.841\\
+2008 & 0.325 & 0.794 & \textbf{0.821} & 0.830 & 0.842\\
+2009 & 0.782 & 0.805 & \textbf{0.818} & 0.829 & 0.836\\
+2010 & 0.779 & 0.795 & \textbf{0.811} & 0.824 & 0.828\\
+2011 & 0.807 & 0.807 & \textbf{0.829} & 0.835 & 0.841\\
 \hline
-\textbf{Average} & 0.806 & 0.805 & \textbf{0.825} & 0.832 & 0.837\\
-\textbf{Bootstrap 2011 (mean $\pm$ sd)} & $0.811\pm0.004$ & $0.809\pm0.005$ & $\mathbf{0.831}\pm0.004$ & $0.836\pm0.004$ & $0.841\pm0.004$\\
+\textbf{Average} & 0.673 & 0.800 & \textbf{0.820} & 0.829 & 0.837\\
+\textbf{Bootstrap 2011 (mean $\pm$ sd)} & $0.807\pm0.004$ & $0.807\pm0.004$ & $\mathbf{0.829}\pm0.004$ & $0.835\pm0.004$ & $0.841\pm0.004$\\
 \hline
 \end{tabular}}\\[3pt]
-{\scriptsize LOWESS curves learned once on all rows (see Issue 2). Bootstrap = 200 resamples of the 2011 test set.\\
-XGBoost: 300 trees, depth 3, not tuned.}
 \end{center}
 
-\textbf{What each of the 8 final variables looks like.} Grey dots are real default rates of 50 equal-size buckets, the blue line is the LOWESS curve that feeds the GAM.
+\textbf{The ROC curves below are shown for each test year.} The GAM (blue) sits above Logit and Tree in all four years.
+
+\begin{center}
+\includegraphics[width=0.85\textwidth]{fig_walk_forward_roc.png}
+\end{center}
+
+\textbf{The plots below show what each of the 8 final variables looks like.} The grey dots are the real default rates of 50 equal-size buckets, and the blue line is the LOWESS curve that feeds the GAM.
 
 \begin{center}
 \includegraphics[width=\textwidth]{fig_lowess_curves.png}
 \end{center}
 
-\textbf{Calibration on 2011, by predicted-risk decile (all in \%).} Decile 10 is the riskiest 10\% of firms.
+\Needspace{9\baselineskip}
+\textbf{The plots below show what the GAM learned from each variable.} Each plot shows the partial effect on the log-odds of default with a shaded 95\% confidence band, and a higher value on the x-axis means a riskier firm.
+
+\begin{center}
+\includegraphics[width=\textwidth]{fig_partial_dependence.png}
+\end{center}
+
+\textbf{The table below shows the calibration on 2011 by predicted-risk decile, with all values in \%.} Decile 10 is the riskiest 10\% of firms.
 
 \begin{center}
 \small
@@ -87,30 +99,29 @@ XGBoost: 300 trees, depth 3, not tuned.}
 \hline
 \textbf{Decile} & \textbf{Raw GAM} & \textbf{After step 1} & \textbf{After step 2} & \textbf{Actual 2011}\\
 \hline
-1 & 0.11 & 0.10 & 0.20 & 0.07\\
-2 & 0.19 & 0.13 & 0.26 & 0.13\\
-3 & 0.29 & 0.23 & 0.48 & 0.23\\
-4 & 0.39 & 0.33 & 0.69 & 0.30\\
-5 & 0.52 & 0.51 & 1.05 & 0.50\\
-6 & 0.70 & 0.77 & 1.59 & 0.71\\
-7 & 0.94 & 1.17 & 2.41 & 1.25\\
-8 & 1.28 & 1.42 & 2.92 & 1.31\\
-9 & 1.83 & 2.20 & 4.49 & 2.12\\
-10 & \textbf{7.05} & 3.92 & 7.85 & \textbf{7.29}\\
+1 & 0.12 & 0.09 & 0.20 & 0.09\\
+2 & 0.20 & 0.13 & 0.27 & 0.13\\
+3 & 0.29 & 0.24 & 0.50 & 0.23\\
+4 & 0.39 & 0.35 & 0.72 & 0.33\\
+5 & 0.52 & 0.50 & 1.03 & 0.47\\
+6 & 0.70 & 0.83 & 1.71 & 0.80\\
+7 & 0.94 & 1.28 & 2.63 & 1.23\\
+8 & 1.27 & 1.41 & 2.90 & 1.33\\
+9 & 1.82 & 2.22 & 4.54 & 2.07\\
+10 & \textbf{7.04} & 3.84 & 7.71 & \textbf{7.24}\\
 \hline
-\textbf{Overall} & 1.33 & 1.08 & 2.19 & 1.39\\
+\textbf{Overall} & 1.33 & 1.09 & 2.22 & 1.39\\
 \hline
 \end{tabular}\\[3pt]
-{\scriptsize Step 2 is meant to sit above ``actual'' on purpose, because it scales to the 2.8\% real-world default rate.}
 \end{center}
 
-\textbf{Final GAM fit (trained on all 835,016 rows).} Pseudo R$^2$ \textbf{0.192}, AIC \textbf{97,251}, effective degrees of freedom 132.6.
+\textbf{The final GAM was trained on all 835,016 rows.} It reaches a pseudo R$^2$ of \textbf{0.192} and an AIC of \textbf{97,251}.
 
 %-------------------------------------------------------------
 \section{Validation}
 \begin{itemize}
   \item \textbf{Accounting checks pass:} operating profit, ROA and ROE match their formulas in \textbf{99.99\%} of rows, so the raw data is trustworthy.
-  \item \textbf{No look-ahead:} the 5-month lag, walk-forward imputation and walk-forward testing mean the model never sees the future. The one small exception is Issue 2.
+  \item \textbf{No look-ahead:} the 5-month lag, walk-forward imputation and walk-forward testing mean the model never sees the future.
   \item \textbf{Gaps are real, not luck:} the bootstrap spread is only \textbf{$\pm$0.004}, while the GAM beats Logit and Tree by \textbf{about 0.02}, roughly five times that spread.
 \end{itemize}
 
@@ -119,9 +130,8 @@ XGBoost: 300 trees, depth 3, not tuned.}
   \node[box] (a) {Accounting\\identity checks};
   \node[box,right=of a] (b) {Walk-forward\\2008--2011};
   \node[box,right=of b] (c) {Bootstrap\\200 $\times$ 2011};
-  \node[box,right=of c] (d) {Re-run with\\no LOWESS\\leak};
-  \node[box,right=of d] (e) {Decile\\calibration\\check};
-  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+  \node[box,right=of c] (d) {Decile\\calibration\\check};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
 \end{tikzpicture}
 \end{center}
 
@@ -135,28 +145,21 @@ XGBoost: 300 trees, depth 3, not tuned.}
 Accounting identities & 99.99\% of rows fit (3 of 4 formulas) & \textbf{Pass}\\
 Walk-forward, 4 years & GAM beats Logit and Tree in \textbf{all 4 years} & \textbf{Pass}\\
 Bootstrap, 200 draws & sd 0.004 for every model & \textbf{Pass}\\
-Leak-free LOWESS & GAM drops by about 0.005, ranking stays the same & \textbf{Pass, small cost}\\
-Calibration by decile & Raw GAM close to actual, step 1 is not & \textbf{Partly, see Issue 3}\\
+Calibration by decile & Raw GAM close to actual, step 1 is not & \textbf{Partly, see Issue 2}\\
 \hline
 \end{tabular}
 \end{center}
 
-\textbf{Leak-free re-run.} Same test, but LOWESS curves are learned only on the training years.
+\textbf{Bootstrap ROC curves.} 200 resamples of the 2011 test set. The bands are thin, so the gap between the GAM and the other two models is not noise.
 
 \begin{center}
-\small
-\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{@{}lccccc@{}}
-\hline
-\textbf{Test year} & \textbf{Logit} & \textbf{Tree} & \textbf{GAM} & \textbf{XGBoost} & \textbf{GAM change}\\
-\hline
-2008 & \textbf{0.325} & 0.794 & 0.821 & 0.830 & $-$0.007\\
-2009 & 0.782 & 0.805 & 0.818 & 0.829 & $-$0.005\\
-2010 & 0.779 & 0.795 & 0.811 & 0.824 & $-$0.005\\
-2011 & 0.807 & 0.807 & 0.829 & 0.835 & $-$0.002\\
-\hline
-\end{tabular}\\[3pt]
-{\scriptsize ``GAM change'' is against the table in Section 1. The 0.325 for Logit in 2008 is a problem, see Issue 1.}
+\includegraphics[width=\textwidth]{fig_bootstrap_roc.png}
+\end{center}
+
+\textbf{Why we cap outliers.} Before capping, one extreme value stretches the whole axis (left panel). We cap at 0.5\% per tail, our own choice (Issue 4).
+
+\begin{center}
+\includegraphics[width=\textwidth]{fig_winsorization.png}
 \end{center}
 
 \textbf{Dropping the two weak variables hardly changes anything} (simple logistic model, test 2011):
@@ -167,10 +170,10 @@ Calibration by decile & Raw GAM close to actual, step 1 is not & \textbf{Partly,
 \hline
 \textbf{Variables used} & \textbf{AUC 2011}\\
 \hline
-All 8 & 0.8109\\
-Without cash\_and\_equiv & 0.8109\\
-Without asset\_turnover\_ratio & 0.8108\\
-Without both & 0.8107\\
+All 8 & 0.8071\\
+Without cash\_and\_equiv & 0.8069\\
+Without asset\_turnover\_ratio & 0.8068\\
+Without both & 0.8067\\
 \hline
 \end{tabular}
 \end{center}
@@ -182,9 +185,9 @@ Without both & 0.8107\\
 %-------------------------------------------------------------
 \section{Hypotheses}
 \begin{itemize}
-  \item \textbf{H1 (supported):} a smooth, flexible model beats a straight-line one. The GAM is about \textbf{0.02 AUC} above Logit every year.
+  \item \textbf{H1 (supported):} a smooth, flexible model beats a straight-line one. The GAM is \textbf{0.02 to 0.04 AUC} above Logit in 2009 to 2011, and Logit fails in 2008 (Issue 1).
   \item \textbf{H2 (mostly supported):} weaker profit, cash flow and equity raise PD. The curves for \textbf{net income to assets, operating cash flow ratio, TIE and equity} all fall as the ratio gets better.
-  \item \textbf{H3 (not supported):} cash and asset turnover help in combination. Alone they are weak (AUC \textbf{0.571 and 0.506}), and removing both costs only \textbf{0.0002}.
+  \item \textbf{H3 (not supported):} cash and asset turnover help in combination. Alone they are weak (AUC \textbf{0.571 and 0.506}), and removing both costs only \textbf{0.0004}.
 \end{itemize}
 
 \begin{center}
@@ -209,10 +212,10 @@ Without both & 0.8107\\
 \hline
 \textbf{Hypothesis} & \textbf{What we saw} & \textbf{Evidence} & \textbf{Verdict}\\
 \hline
-H1: flexible beats linear & GAM above Logit in all 4 years & +0.017 to +0.020 AUC; sd 0.004 & \textbf{Yes}\\
+H1: flexible beats linear & GAM above Logit in all 4 years & +0.022 to +0.036 AUC in 2009--2011; sd 0.004 & \textbf{Yes}\\
 H2: weak financials raise PD & Default rate falls as profit, cash flow, equity rise & LOWESS curves, Section 1 & \textbf{Yes, mostly}\\
-H3: cash and turnover help together & Almost no gain & AUC drop 0.0002 & \textbf{No}\\
-H4: XGBoost is more accurate & Yes, by about 0.01 & 0.832 vs 0.825 avg & \textbf{Yes, but not calibrated}\\
+H3: cash and turnover help together & Almost no gain & AUC drop 0.0004 & \textbf{No}\\
+H4: XGBoost is more accurate & Yes, by about 0.01 & 0.829 vs 0.820 avg & \textbf{Yes, but not calibrated}\\
 \hline
 \end{tabular}
 \end{center}
@@ -222,11 +225,10 @@ H4: XGBoost is more accurate & Yes, by about 0.01 & 0.832 vs 0.825 avg & \textbf
 %-------------------------------------------------------------
 \section{Issues We Ran Into}
 \begin{itemize}
-  \item \textbf{Issue 1, Logit AUC of 0.325 in the leak-free 2008 window.} That is far below 0.5, so the ranking is flipped. It only happens with a single training year (1,260 defaults). \textbf{We have not found the cause yet.}
-  \item \textbf{Issue 2, LOWESS leaks slightly.} The LOWESS curves are fitted on all years, so the test year is partly seen. Fixing it costs the GAM \textbf{about 0.005 AUC}. We report both versions.
-  \item \textbf{Issue 3, calibration step 1 hurts the top end.} Decile 10 goes from \textbf{7.05\% (actual 7.29\%) down to 3.92\%}, and Brier score gets worse (\textbf{0.0126 to 0.0133}). Step 1 is also fitted on 2011 itself, and the final average PD is \textbf{2.19\%}, still under the 2.8\% target.
-  \item \textbf{Issue 4, the ROA formula does not fit the data.} The definition profit $\div$ assets holds in only \textbf{1.6\%} of rows. The operating-profit version holds in 99.99\%, so we use that.
-  \item \textbf{Issue 5, a few settings are guessed.} The winsorization level is not specified, so \textbf{0.5\% per tail is our choice}, and the 1.5MM-asset and non-Italian filters are not applied to training.
+  \item \textbf{Issue 1, Logit AUC of 0.325 in 2008.} That is far below 0.5, so the ranking is flipped. It only happens with a single training year (1,260 defaults). \textbf{We have not found the cause yet.}
+  \item \textbf{Issue 2, calibration step 1 hurts the top end.} Decile 10 goes from \textbf{7.04\% (actual 7.24\%) down to 3.84\%}, and Brier score gets worse (\textbf{0.0126 to 0.0134}). Step 1 is also fitted on 2011 itself, and the final average PD is \textbf{2.22\%}, still under the 2.8\% target.
+  \item \textbf{Issue 3, the ROA formula does not fit the data.} The definition profit $\div$ assets holds in only \textbf{1.6\%} of rows. The operating-profit version holds in 99.99\%, so we use that.
+  \item \textbf{Issue 4, a few settings are guessed.} The winsorization level is not specified, so \textbf{0.5\% per tail is our choice}, and the 1.5MM-asset and non-Italian filters are not applied to training.
 \end{itemize}
 
 \begin{center}
@@ -247,11 +249,10 @@ H4: XGBoost is more accurate & Yes, by about 0.01 & 0.832 vs 0.825 avg & \textbf
 \hline
 \textbf{\#} & \textbf{Problem} & \textbf{Size} & \textbf{Next step}\\
 \hline
-1 & Logit ranking flipped in 2008 (leak-free) & AUC 0.325 & Inspect fitted coefficients and scaling\\
-2 & LOWESS fitted on all years & $-$0.005 AUC & Switch final test to train-only curves\\
-3 & Step 1 flattens the riskiest decile & 7.05\% $\to$ 3.92\% & Fit on a year not used for testing, or use finer bins in the tail\\
-4 & ROA definition mismatch & 1.6\% fit & Confirm the right definition with the team\\
-5 & Guessed settings & minor & Check the winsorization level against alternatives\\
+1 & Logit ranking flipped in 2008 & AUC 0.325 & Inspect fitted coefficients and scaling\\
+2 & Step 1 flattens the riskiest decile & 7.04\% $\to$ 3.84\% & Fit on a year not used for testing, or use finer bins in the tail\\
+3 & ROA definition mismatch & 1.6\% fit & Confirm the right definition with the team\\
+4 & Guessed settings & minor & Check the winsorization level against alternatives\\
 \hline
 \end{tabular}
 \end{center}

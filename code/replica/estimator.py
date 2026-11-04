@@ -14,7 +14,7 @@ Usage:  python estimator.py <train_csv> [output_dir]
   slides 26-27   calibration step 1 (binning + LOWESS), step 2  calibrate
   slide 30       deployment: stored artifacts -> predictor.score
 
-Artifacts written next to this file (consumed by predictor.py):
+Artifacts written to ./artifacts/ (consumed by predictor.py):
   meta_data_for_lowess_final.pkl, median_imputer_by_legal_struct_ateco_sector.pkl,
   winsor_bounds.pkl, final_gam_model.pkl, calibration_metadata.pkl
 Tables / figures / results.json go to <output_dir> (default: ./results).
@@ -30,7 +30,6 @@ import warnings
 from functools import reduce
 from pathlib import Path
 
-import matplotlib
 import numpy as np
 import pandas as pd
 from pygam import LogisticGAM, s
@@ -47,8 +46,6 @@ from preprocessor import (ALL_VARS, ARTIFACT_DIR, FINAL_VARS, KEYS, MEDIAN_PKL, 
                           WINSOR_PKL, compute_medians, compute_winsor_bounds, create_ratios,
                           fin_acc, walk_forward_impute, winsorize_with_bounds)
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
 
 warnings.filterwarnings("ignore")
 
@@ -186,21 +183,15 @@ def new_gam(n_feat):
 def walk_forward_comparison(Xw, y, years, n_total, out_dir):
     """Train 2007..Y-1, test Y (Y = 2008..2011) for Logit, Decision Tree and Logistic GAM.
 
-    Variant A learns the LOWESS curves on the training window only; variant B learns them once on
-    all kept rows (as the shipped repo estimator does). Returns the table plus the 2011 objects needed
-    by the bootstrap and calibration steps.
+    The LOWESS curves are learned on the training window only (leak-free). Returns the table plus
+    the 2011 objects needed by the bootstrap, ablation and calibration steps.
     """
-    print("  windows: train 2007..Y-1 -> test Y.   Two variants of where LOWESS curves are learned:\n"
-          "   A 'leak-free'   : curves learned on the training window only\n"
-          "   B 'full-sample' : curves learned once on all kept rows (what the shipped repo does)")
+    print("  windows: train 2007..Y-1 -> test Y.   LOWESS curves are learned on the training window only")
     rows, pred2011, extra = [], {}, {}
-    for variant in ("A_leak_free", "B_full_sample"):
-        meta_full = fit_lowess_all(Xw, y, n_total) if variant.startswith("B") else None
-        if meta_full is not None:
-            extra["meta_B"] = meta_full
+    for variant in ("A_leak_free",):
         for test_y in range(2008, 2012):
             tr, te = years < test_y, years == test_y
-            meta = meta_full if meta_full is not None else fit_lowess_all(Xw[tr], y[tr], n_total)
+            meta = fit_lowess_all(Xw[tr], y[tr], n_total)
             Ftr, Fte = apply_lowess_all(Xw[tr], meta), apply_lowess_all(Xw[te], meta)
             ytr, yte = y[tr], y[te]
             gam = new_gam(len(FINAL_VARS)).fit(Ftr, ytr)
@@ -220,12 +211,11 @@ def walk_forward_comparison(Xw, y, years, n_total, out_dir):
             log(f"{variant} {row['train_window']} -> {test_y}: GAM {row['AUC_GAM']:.4f} "
                 f"Logit {row['AUC_Logit']:.4f} DT {row['AUC_DT']:.4f} "
                 f"XGB {row['AUC_XGB']:.4f} XGB_raw {row['AUC_XGB_raw']:.4f}")
-            if variant.startswith("B"):
-                extra.setdefault("roc_B", {})[test_y] = (yte, {k: p[k] for k in ("GAM", "Logit", "DT")})
+            extra.setdefault("roc", {})[test_y] = (yte, {k: p[k] for k in ("GAM", "Logit", "DT")})
             if test_y == 2011:
                 pred2011[variant] = dict(p=p, y=yte)
-                if variant.startswith("B"):
-                    extra["gam_2007_2010"], extra["F2011"] = gam, Fte      # calibration GAM (slide 26)
+                extra["meta_2011"] = meta                                   # curves from 2007-2010 only
+                extra["gam_2007_2010"], extra["F2011"] = gam, Fte           # calibration GAM (slide 26)
     tab = pd.DataFrame(rows)
     print("\n" + tab.round(4).to_string(index=False))
     print("\nDeck (slide 18) GAM/Logit/DT: 2008 .8282/.8078/.8141  2009 .8229/.8015/.8072  "
@@ -269,74 +259,6 @@ def ablation(Xw, y, years, meta):
     return out
 
 
-# -------------------------------------------------------------- plotting
-BLUE, GREY = "#2A6FBB", "#6B7280"
-
-
-def style(ax, xlabel="", ylabel="", title=""):
-    ax.grid(True, color="#E5E7EB", lw=0.8)
-    ax.set_axisbelow(True)
-    for sp in ("top", "right"):
-        ax.spines[sp].set_visible(False)
-    for sp in ("left", "bottom"):
-        ax.spines[sp].set_color("#9CA3AF")
-    ax.tick_params(colors="#374151", labelsize=8)
-    ax.set_xlabel(xlabel, fontsize=8, color="#374151")
-    ax.set_ylabel(ylabel, fontsize=8, color="#374151")
-    ax.set_title(title, fontsize=9, color="#111827", loc="left")
-
-
-def plot_lowess_curves(meta, path):                        # slides 17, 21-23
-    fig, axs = plt.subplots(2, 4, figsize=(15, 6.2))
-    for ax, c in zip(axs.ravel(), FINAL_VARS):
-        m = meta[c]
-        ax.plot(np.arange(K) / K, m["raw_bin_pd"], ".", color=GREY, ms=4)
-        ax.plot(m["xs"], m["ys"], color=BLUE, lw=1.6)
-        style(ax, "quantile of variable (0 = lowest)", "default rate", c)
-    fig.suptitle("Quantile-bucket default rates (grey) and LOWESS curve (blue)", fontsize=10, x=0.01, ha="left")
-    fig.tight_layout()
-    fig.savefig(path, dpi=130)
-    plt.close(fig)
-
-
-def plot_partial_dependence(gam, path):                    # slides 20, 23
-    fig, axs = plt.subplots(2, 4, figsize=(15, 6.2))
-    for i, (ax, c) in enumerate(zip(axs.ravel(), FINAL_VARS)):
-        XX = gam.generate_X_grid(term=i)
-        pdep, ci = gam.partial_dependence(term=i, X=XX, width=0.95)
-        ax.plot(XX[:, i], pdep, color=BLUE, lw=1.6)
-        ax.plot(XX[:, i], ci[:, 0], color=BLUE, lw=0.8, ls="--")
-        ax.plot(XX[:, i], ci[:, 1], color=BLUE, lw=0.8, ls="--")
-        style(ax, "LOWESS-transformed value (higher = worse firm)", "partial effect (log-odds)", c)
-    fig.suptitle("Partial dependence of the final GAM, with 95% confidence bands (dashed)",
-                 fontsize=10, x=0.01, ha="left")
-    fig.tight_layout()
-    fig.savefig(path, dpi=130)
-    plt.close(fig)
-
-
-def plot_calibration(cal_meta, tab, y11, pred_test, auc11, path):      # slides 26-27
-    fig, axs = plt.subplots(1, 3, figsize=(15, 4.2))
-    ax = axs[0]
-    ax.plot(np.arange(K) / K, cal_meta["raw_bin_pd"], ".", color=GREY, ms=4)
-    ax.plot(cal_meta["xs"], cal_meta["ys"], color=BLUE, lw=1.6)
-    style(ax, "quantile of predicted PD", "actual default rate (2011)", "Step 1: binning + LOWESS")
-    ax = axs[1]
-    ax.plot([0, 0.35], [0, 0.35], color="#9CA3AF", lw=1, ls="--")
-    ax.plot(tab.mean_raw_gam, tab.actual_default_rate, "o-", color=GREY, lw=1.2, ms=4, label="raw GAM")
-    ax.plot(tab.mean_step1, tab.actual_default_rate, "o-", color=BLUE, lw=1.4, ms=4, label="after step 1")
-    ax.legend(frameon=False, fontsize=8)
-    style(ax, "mean predicted PD (decile)", "actual default rate (2011)", "Reliability, 2011 deciles")
-    ax = axs[2]
-    fpr, tpr, _ = roc_curve(y11, pred_test)
-    ax.plot(fpr, tpr, color=BLUE, lw=1.6)
-    ax.plot([0, 1], [0, 1], color="#9CA3AF", lw=1, ls="--")
-    style(ax, "false positive rate", "true positive rate", f"ROC, GAM trained 2007-2010, test 2011 (AUC {auc11:.4f})")
-    fig.tight_layout()
-    fig.savefig(path, dpi=130)
-    plt.close(fig)
-
-
 # ------------------------------------------------------------ slides 26-27
 def calibrate(gam_2007_2010, F2011, y11, base_rate, n_total, out_dir):
     """Step 1: score 2011 with the 2007-2010 GAM, bin by predicted PD, LOWESS-smooth.
@@ -364,7 +286,7 @@ def calibrate(gam_2007_2010, F2011, y11, base_rate, n_total, out_dir):
                logloss_raw=log_loss(y11, pred_test), logloss_step1=log_loss(y11, p1))
     print({k: round(float(v), 6) for k, v in res.items()})
     tab.to_csv(out_dir / "table_calibration_deciles.csv")
-    plot_calibration(cal_meta, tab, y11, pred_test, auc11, out_dir / "fig_calibration_roc.png")
+    deck_plots.plot_calibration(cal_meta, tab, y11, pred_test, auc11, out_dir / "fig_calibration_roc.png")
     deck_plots.plot_calibration_step1(cal_meta, out_dir / "fig_calibration_step1.png")
     deck_plots.plot_calibration_step2(base_rate, WORLD_RATE, out_dir / "fig_calibration_step2.png")
     cal_meta["S"], cal_meta["T"] = base_rate, WORLD_RATE
@@ -439,19 +361,19 @@ def estimator(raw, out_dir):
 
     section("7. MODEL SELECTION: walk-forward  Logit vs Decision Tree vs Logistic GAM  (slides 17-18)")
     res["walk_forward"], pred2011, extra = walk_forward_comparison(Xw, y, years.values, len(d), out_dir)
-    meta = extra["meta_B"]
-    deck_plots.plot_walk_forward_roc(extra["roc_B"], res["walk_forward"], out_dir / "fig_walk_forward_roc.png")
+    deck_plots.plot_walk_forward_roc(extra["roc"], res["walk_forward"], out_dir / "fig_walk_forward_roc.png")
 
     section(f"8. BOOTSTRAP AUC, {N_BOOT} resamples of the 2011 test set  (slide 19)")
     res["bootstrap"] = bootstrap_auc(pred2011, out_dir)
-    pB = pred2011["B_full_sample"]
+    pB = pred2011["A_leak_free"]
     boot = deck_plots.bootstrap_roc_curves(pB["y"], {k: pB["p"][k] for k in ("GAM", "Logit", "DT")}, N_BOOT)
     deck_plots.plot_bootstrap_roc(boot, N_BOOT, out_dir / "fig_bootstrap_roc.png")
 
     section("8b. ABLATION with simple logistic regression, train<=2010 test 2011  (slide 15)")
-    res["ablation"] = ablation(Xw, y, years.values, meta)
+    res["ablation"] = ablation(Xw, y, years.values, extra["meta_2011"])
 
     section("9. FINAL MODEL: Logistic GAM on all kept firm-years  (slides 20-25)")
+    meta = fit_lowess_all(Xw, y, len(d))           # final deployed model: curves on all kept rows
     F_all = apply_lowess_all(Xw, meta)
     final_gam = new_gam(len(FINAL_VARS)).fit(F_all, y)
     buf = io.StringIO()
@@ -464,8 +386,8 @@ def estimator(raw, out_dir):
                             pseudo_r2_mcfadden=float(st["pseudo_r2"]["McFadden"]))
     print("Deck slide 25: N=835016  EDoF 143.382  LogLik -48467.06  AIC 97220.884  Pseudo R2 0.1922")
     (out_dir / "final_gam_summary.txt").write_text(buf.getvalue())
-    plot_lowess_curves(meta, out_dir / "fig_lowess_curves.png")
-    plot_partial_dependence(final_gam, out_dir / "fig_partial_dependence.png")
+    deck_plots.plot_lowess_grid(meta, out_dir / "fig_lowess_curves.png")
+    deck_plots.plot_partial_dependence(final_gam, out_dir / "fig_partial_dependence.png")
     deck_plots.plot_lowess_single(meta, out_dir)
     deck_plots.plot_pdp_single(final_gam, out_dir)
 
@@ -475,6 +397,7 @@ def estimator(raw, out_dir):
                                              base_rate, len(d), out_dir)
 
     section("11. DEPLOYMENT: save artifacts, score every firm-year with predictor.score  (slide 30)")
+    ARTIFACT_DIR.mkdir(exist_ok=True)
     for path, obj in ((ARTIFACT_DIR / "meta_data_for_lowess_final.pkl", meta),
                       (MEDIAN_PKL, medians), (WINSOR_PKL, bounds),
                       (ARTIFACT_DIR / "final_gam_model.pkl", final_gam),

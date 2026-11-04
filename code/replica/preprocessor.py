@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ARTIFACT_DIR = Path(__file__).resolve().parent
+ARTIFACT_DIR = Path(__file__).resolve().parent / "artifacts"
 MEDIAN_PKL = ARTIFACT_DIR / "median_imputer_by_legal_struct_ateco_sector.pkl"
 WINSOR_PKL = ARTIFACT_DIR / "winsor_bounds.pkl"
 
