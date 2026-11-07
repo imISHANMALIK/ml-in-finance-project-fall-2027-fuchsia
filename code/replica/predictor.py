@@ -1,9 +1,4 @@
-"""
-predictor.py -- inference: raw statements -> calibrated one-year PD (deck slide 30, steps 1-4).
 
-  1. reconstruct + ratios, 2. impute with historical medians, 3. winsorize + LOWESS transform,
-  4. Logistic GAM -> calibration (step 1: binning + LOWESS, step 2: Bayesian base-rate, slides 26-27).
-"""
 import pickle
 
 import numpy as np

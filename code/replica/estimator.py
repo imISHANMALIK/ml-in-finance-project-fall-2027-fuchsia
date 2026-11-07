@@ -1,24 +1,4 @@
-"""
-estimator.py -- training code, slide by slide (the counterpart of estimator.py in the Fuchsia repo).
 
-Usage:  python estimator.py <train_csv> [output_dir]
-
-  slides 6-8     assumptions, removals, default flag            create_def_flag
-  slide 9        accounting-identity validation                 validate_identities
-  slides 10-13   ratios, walk-forward imputation, winsorization (preprocessor.py)
-  slides 14-16   feature selection (univariate AUC, VIF, corr)  select_features
-  slide 17       quantile mapping + LOWESS                      fit_lowess
-  slide 18       model selection, walk-forward                  walk_forward_comparison
-  slide 19       bootstrap AUC (200x)                           bootstrap_auc
-  slides 20-25   final Logistic GAM, LOWESS plots, PDPs         fit_final_model / plot_*
-  slides 26-27   calibration step 1 (binning + LOWESS), step 2  calibrate
-  slide 30       deployment: stored artifacts -> predictor.score
-
-Artifacts written to ./artifacts/ (consumed by predictor.py):
-  meta_data_for_lowess_final.pkl, median_imputer_by_legal_struct_ateco_sector.pkl,
-  winsor_bounds.pkl, final_gam_model.pkl, calibration_metadata.pkl
-Tables / figures / results.json go to <output_dir> (default: ./results).
-"""
 import contextlib
 import io
 import json

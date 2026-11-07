@@ -1,17 +1,4 @@
-"""
-preprocessor.py -- raw financial statements -> model-ready ratios.
 
-Mirrors the role of preprocessor.py in the Fuchsia repo and implements the deck slides:
-  slide 9      accounting-identity reconstruction          fin_acc
-  slides 10,33-37  ratio / level-indicator construction    create_ratios
-  slides 11-12 median imputation by (ATECO sector, legal structure)
-                                                           compute_medians / hierarchical_median_impute /
-                                                           walk_forward_impute (training)
-  slide 13     winsorization                               compute_winsor_bounds / winsorize_with_bounds
-
-`preprocessor(df)` is the inference entry point: it uses the stored artifacts
-(median_imputer_by_legal_struct_ateco_sector.pkl, winsor_bounds.pkl) written by estimator.py.
-"""
 import pickle
 from pathlib import Path
 

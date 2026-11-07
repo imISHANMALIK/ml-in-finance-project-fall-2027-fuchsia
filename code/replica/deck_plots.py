@@ -1,21 +1,4 @@
-"""
-deck_plots.py -- every figure / table for the pitch-deck visuals, in one consistent style.
 
-  slide 9   table_accounting_identities.csv
-  slide 13  fig_winsorization.png
-  slide 15  table_vif.csv
-  slide 17  fig_lowess_curves.png + lowess/lowess_<var>.png
-  slide 18  fig_walk_forward_roc.png
-  slide 19  fig_bootstrap_roc.png
-  slides 20-24  fig_partial_dependence.png + pdp/pdp_<var>.png
-  slide 26  fig_calibration_step1.png, fig_calibration_roc.png (3 panels)
-  slide 27  fig_calibration_step2.png
-
-Style (validated palette, fixed colour per entity):
-  blue   = the GAM / the smoothed curve   (the "final model" colour everywhere)
-  orange = Logit,  aqua = Decision tree   (also told apart by line style)
-  grey   = raw data points, reference lines and axes; text is always dark grey, never a series colour
-"""
 import numpy as np
 import pandas as pd
 from matplotlib.ticker import FuncFormatter, PercentFormatter
