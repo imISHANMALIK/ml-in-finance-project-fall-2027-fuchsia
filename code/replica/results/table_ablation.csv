@@ -1,0 +1,6 @@
+variables,auc_2011
+all,0.8236239169243357
+without cash_to_assets,0.8226778917829002
+without asset_turnover_ratio,0.8212039446968143
+without both,0.8202932287976938
+without sector + legal-form rates,0.8137089521249042

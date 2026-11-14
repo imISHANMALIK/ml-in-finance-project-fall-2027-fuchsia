@@ -1,0 +1,353 @@
+{
+ "identities": [
+  {
+   "formula": "prof_operations = rev_operating - COGS",
+   "rows_checked": 1023375,
+   "pct_satisfied": 99.99
+  },
+  {
+   "formula": "roa column = prof_operations*100/asst_tot (operating ROA)",
+   "rows_checked": 1023525,
+   "pct_satisfied": 99.994
+  },
+  {
+   "formula": "roe column = profit*100/eqty_tot",
+   "rows_checked": 950614,
+   "pct_satisfied": 99.989
+  },
+  {
+   "formula": "net-profit ROA = profit*100/asst_tot (does NOT describe the roa column)",
+   "rows_checked": 1023524,
+   "pct_satisfied": 1.61
+  }
+ ],
+ "target": {
+  "removed_2012": 185639,
+  "removed_post_default": 2897,
+  "defaulting_firms": 16863,
+  "defaulting_firms_without_label": 5527,
+  "kept_rows": 835016,
+  "defaults": 11336,
+  "base_rate": 0.013575787769336156
+ },
+ "selection": {
+  "pool": [
+   "quick_ratio",
+   "cash_ratio",
+   "ocf_ratio",
+   "current_ratio",
+   "Liabilities_TangibleAssets_Ratio",
+   "debt_to_networth",
+   "dscr",
+   "asset_coverage",
+   "ebit_to_interest",
+   "tie",
+   "roe",
+   "operating_margin",
+   "asset_turnover_ratio",
+   "eqty_tot",
+   "cash_and_equiv",
+   "asst_tot",
+   "cash_to_assets",
+   "log_assets",
+   "neg_equity",
+   "liab_to_asset",
+   "Adj_NetIncome_to_Assets"
+  ],
+  "auc": {
+   "ocf_ratio": 0.7582,
+   "Adj_NetIncome_to_Assets": 0.7511,
+   "dscr": 0.7401,
+   "liab_to_asset": 0.7383,
+   "equity_to_assets": 0.7383,
+   "liab_to_tangible_assets": 0.7359,
+   "asset_coverage": 0.7359,
+   "ebit_to_assets": 0.7313,
+   "roa": 0.7313,
+   "eqty_tot": 0.7288,
+   "debt_to_asset": 0.7184,
+   "ebit_to_interest": 0.714,
+   "operating_margin": 0.7021,
+   "tie": 0.6738,
+   "Liabilities_TangibleAssets_Ratio": 0.6463,
+   "neg_equity": 0.6351,
+   "cash_ratio": 0.6183,
+   "current_ratio": 0.6133,
+   "quick_ratio": 0.5818,
+   "cash_and_equiv": 0.5682,
+   "cash_to_assets": 0.562,
+   "roe": 0.5379,
+   "debt_to_networth": 0.5319,
+   "log_assets": 0.5288,
+   "asst_tot": 0.5288,
+   "asset_turnover_ratio": 0.5041
+  },
+  "dropped": [
+   {
+    "dropped": "equity_to_assets",
+    "kept": "liab_to_asset",
+    "corr": 1.0
+   },
+   {
+    "dropped": "roa",
+    "kept": "ebit_to_assets",
+    "corr": 1.0
+   },
+   {
+    "dropped": "debt_to_asset",
+    "kept": "liab_to_asset",
+    "corr": 0.961
+   },
+   {
+    "dropped": "liab_to_tangible_assets",
+    "kept": "liab_to_asset",
+    "corr": 0.903
+   },
+   {
+    "dropped": "ebit_to_assets",
+    "kept": "Adj_NetIncome_to_Assets",
+    "corr": 0.888
+   }
+  ]
+ },
+ "walk_forward": [
+  {
+   "test_year": 2008,
+   "n_train": 144251,
+   "n_test": 161383,
+   "defaults_test": 1945,
+   "AUC_Logit": 0.8107062593348855,
+   "LogLoss_Logit": 0.05343780657668747,
+   "AUC_DT": 0.7917864245591948,
+   "LogLoss_DT": 0.0543046093580118,
+   "AUC_GAM": 0.8180728026989144,
+   "LogLoss_GAM": 0.052832152664710225,
+   "AUC_XGB": 0.8332076041130461,
+   "LogLoss_XGB": 0.05183621123433113,
+   "AUC_EBM": 0.8235734379475774,
+   "LogLoss_EBM": 0.05226262714643795,
+   "AUC_GAM_seen": 0.8275872914116918,
+   "AUC_GAM_new": 0.7673230039584371,
+   "AUC_EBM_seen": 0.8342220188804077,
+   "AUC_EBM_new": 0.7683211861110977,
+   "share_new_firms": 0.1849327376489469
+  },
+  {
+   "test_year": 2009,
+   "n_train": 305634,
+   "n_test": 170549,
+   "defaults_test": 2687,
+   "AUC_Logit": 0.8124692544667708,
+   "LogLoss_Logit": 0.06649518967539476,
+   "AUC_DT": 0.7954470500355225,
+   "LogLoss_DT": 0.06710809870007065,
+   "AUC_GAM": 0.8176278727847391,
+   "LogLoss_GAM": 0.06564939661537313,
+   "AUC_XGB": 0.8323166236862729,
+   "LogLoss_XGB": 0.0648769661784172,
+   "AUC_EBM": 0.8209667621466775,
+   "LogLoss_EBM": 0.06538739172000635,
+   "AUC_GAM_seen": 0.827475832891921,
+   "AUC_GAM_new": 0.7151478723909386,
+   "AUC_EBM_seen": 0.8300327398865428,
+   "AUC_EBM_new": 0.7268229410954034,
+   "share_new_firms": 0.10076869404100874
+  },
+  {
+   "test_year": 2010,
+   "n_train": 476183,
+   "n_test": 174674,
+   "defaults_test": 2881,
+   "AUC_Logit": 0.8048991776674119,
+   "LogLoss_Logit": 0.07099324352578883,
+   "AUC_DT": 0.797129605740066,
+   "LogLoss_DT": 0.07133152193966802,
+   "AUC_GAM": 0.8126250368398914,
+   "LogLoss_GAM": 0.07018955982136435,
+   "AUC_XGB": 0.8292763313729727,
+   "LogLoss_XGB": 0.06909793615341187,
+   "AUC_EBM": 0.822207448539071,
+   "LogLoss_EBM": 0.06936401934451937,
+   "AUC_GAM_seen": 0.8210128077092118,
+   "AUC_GAM_new": 0.7151082583227208,
+   "AUC_EBM_seen": 0.830342513231689,
+   "AUC_EBM_new": 0.7271963026249496,
+   "share_new_firms": 0.09589292052623745
+  },
+  {
+   "test_year": 2011,
+   "n_train": 650857,
+   "n_test": 184159,
+   "defaults_test": 2563,
+   "AUC_Logit": 0.8236239169243357,
+   "LogLoss_Logit": 0.059939561302725076,
+   "AUC_DT": 0.8138383323305199,
+   "LogLoss_DT": 0.060388755195900846,
+   "AUC_GAM": 0.8332538434928858,
+   "LogLoss_GAM": 0.05920771689403986,
+   "AUC_XGB": 0.8437241392672834,
+   "LogLoss_XGB": 0.058361709117889404,
+   "AUC_EBM": 0.8375898846244187,
+   "LogLoss_EBM": 0.05869701220830492,
+   "AUC_GAM_seen": 0.8416934294313956,
+   "AUC_GAM_new": 0.7303956250305919,
+   "AUC_EBM_seen": 0.8453482066250821,
+   "AUC_EBM_new": 0.7411965903242217,
+   "share_new_firms": 0.08955304926720932
+  },
+  {
+   "test_year": "Average",
+   "n_train": 394231.25,
+   "n_test": 172691.25,
+   "defaults_test": 2519.0,
+   "AUC_Logit": 0.812924652098351,
+   "LogLoss_Logit": 0.06271645027014904,
+   "AUC_DT": 0.7995503531663258,
+   "LogLoss_DT": 0.06328324629841282,
+   "AUC_GAM": 0.8203948889541076,
+   "LogLoss_GAM": 0.06196970649887189,
+   "AUC_XGB": 0.8346311746098938,
+   "LogLoss_XGB": 0.0610432056710124,
+   "AUC_EBM": 0.8260843833144362,
+   "LogLoss_EBM": 0.06142776260481715,
+   "AUC_GAM_seen": 0.8294423403610551,
+   "AUC_GAM_new": 0.7319936899256722,
+   "AUC_EBM_seen": 0.8349863696559303,
+   "AUC_EBM_new": 0.7408842550389181,
+   "share_new_firms": 0.1177868503708506
+  }
+ ],
+ "bootstrap": {
+  "single": [
+   {
+    "model": "Logit",
+    "mean": 0.8239771838493803,
+    "sd": 0.00419370082475581
+   },
+   {
+    "model": "DT",
+    "mean": 0.8140373755926151,
+    "sd": 0.004372239293626871
+   },
+   {
+    "model": "GAM",
+    "mean": 0.8334453781045391,
+    "sd": 0.004102136580050781
+   },
+   {
+    "model": "XGB",
+    "mean": 0.8437916851216357,
+    "sd": 0.0037708612020162266
+   },
+   {
+    "model": "EBM",
+    "mean": 0.837733117464671,
+    "sd": 0.003948553670779011
+   }
+  ],
+  "paired": [
+   {
+    "comparison": "GAM - Logit",
+    "auc_gain": 0.009468194255158633,
+    "sd": 0.0013061610742427187,
+    "z": 7.248871859581383,
+    "ci_low": 0.006902802365560579,
+    "ci_high": 0.01204042344923818,
+    "share_positive": 1.0
+   },
+   {
+    "comparison": "EBM - GAM",
+    "auc_gain": 0.004287739360131894,
+    "sd": 0.0013854882446148005,
+    "z": 3.094749722199188,
+    "ci_low": 0.0016335435718257795,
+    "ci_high": 0.007422145280091833,
+    "share_positive": 0.995
+   },
+   {
+    "comparison": "XGB - GAM",
+    "auc_gain": 0.010346307017096752,
+    "sd": 0.001646970727042925,
+    "z": 6.282022410728066,
+    "ci_low": 0.0073010624599523675,
+    "ci_high": 0.013835450274785523,
+    "share_positive": 1.0
+   },
+   {
+    "comparison": "XGB - EBM",
+    "auc_gain": 0.0060585676569648575,
+    "sd": 0.0012113598915288741,
+    "z": 5.001459681249852,
+    "ci_low": 0.003795995827432122,
+    "ci_high": 0.008281141035350542,
+    "share_positive": 1.0
+   }
+  ]
+ },
+ "ablation": [
+  {
+   "variables": "all",
+   "auc_2011": 0.8236239169243357
+  },
+  {
+   "variables": "without cash_to_assets",
+   "auc_2011": 0.8226778917829002
+  },
+  {
+   "variables": "without asset_turnover_ratio",
+   "auc_2011": 0.8212039446968143
+  },
+  {
+   "variables": "without both",
+   "auc_2011": 0.8202932287976938
+  },
+  {
+   "variables": "without sector + legal-form rates",
+   "auc_2011": 0.8137089521249042
+  }
+ ],
+ "calibration_eval": [
+  {
+   "model": "GAM",
+   "brier_raw": 0.012546606357852107,
+   "brier_cal": 0.012576890702098772,
+   "logloss_raw": 0.059410902798265906,
+   "logloss_cal": 0.059552492205989536,
+   "mean_pd_cal": 0.016797254735016007,
+   "actual": 0.013917321445055631
+  },
+  {
+   "model": "EBM",
+   "brier_raw": 0.012454028072804739,
+   "brier_cal": 0.012488145184244931,
+   "logloss_raw": 0.058945235216096424,
+   "logloss_cal": 0.05908169080818972,
+   "mean_pd_cal": 0.016869516877013234,
+   "actual": 0.013917321445055631
+  },
+  {
+   "model": "XGB",
+   "brier_raw": 0.01246094610542059,
+   "brier_cal": 0.012502145118304803,
+   "logloss_raw": 0.0586615726351738,
+   "logloss_cal": 0.05879709756978142,
+   "mean_pd_cal": 0.016871828484503224,
+   "actual": 0.013917321445055631
+  },
+  {
+   "model": "Logit",
+   "brier_raw": 0.012658477756494596,
+   "brier_cal": 0.012671032529145837,
+   "logloss_raw": 0.06018491269287125,
+   "logloss_cal": 0.06031830456229167,
+   "mean_pd_cal": 0.016801079226632928,
+   "actual": 0.013917321445055631
+  }
+ ],
+ "final_model": "ebm",
+ "deployment": {
+  "rows": 1023552,
+  "invalid": 0,
+  "mean_pd": 0.01504374024813765
+ }
+}

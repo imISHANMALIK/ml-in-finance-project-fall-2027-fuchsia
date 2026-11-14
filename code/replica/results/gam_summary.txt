@@ -1,0 +1,32 @@
+LogisticGAM                                                                                               
+=============================================== ==========================================================
+Distribution:                      BinomialDist Effective DoF:                                     44.9406
+Link Function:                        LogitLink Log Likelihood:                                -37682.2649
+Number of Samples:                       650857 AIC:                                            75454.4109
+                                                AICc:                                           75454.4176
+                                                UBRE:                                                2.116
+                                                Scale:                                                 1.0
+                                                Pseudo R-Squared:                                   0.1896
+==========================================================================================================
+Feature Function                  Lambda               Rank         EDoF         P > x        Sig. Code   
+================================= ==================== ============ ============ ============ ============
+s(0)                              [1.]                 12           4.1          0.00e+00     ***         
+s(1)                              [1.]                 12           7.9          0.00e+00     ***         
+s(2)                              [1.]                 12           3.4          0.00e+00     ***         
+s(3)                              [1.]                 12           3.7          0.00e+00     ***         
+s(4)                              [1.]                 12           2.9          0.00e+00     ***         
+s(5)                              [1.]                 12           8.2          0.00e+00     ***         
+s(6)                              [1.]                 12           1.8          0.00e+00     ***         
+s(7)                              [1.]                 12           3.5          0.00e+00     ***         
+s(8)                              [1.]                 12           6.9          0.00e+00     ***         
+s(9)                              [1.]                 12           2.5          0.00e+00     ***         
+intercept                                              1            0.0          0.00e+00     ***         
+==========================================================================================================
+Significance codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+WARNING: Fitting splines and a linear function to a feature introduces a model identifiability problem
+         which can cause p-values to appear significant when they are not.
+
+WARNING: p-values calculated in this manner behave correctly for un-penalized models or models with
+         known smoothing parameters, but when smoothing parameters have been estimated, the p-values
+         are typically lower than they should be, meaning that the tests reject the null too readily.

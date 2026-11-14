@@ -1,0 +1,5 @@
+formula,rows_checked,pct_satisfied
+prof_operations = rev_operating - COGS,1023375,99.99
+roa column = prof_operations*100/asst_tot (operating ROA),1023525,99.994
+roe column = profit*100/eqty_tot,950614,99.989
+net-profit ROA = profit*100/asst_tot (does NOT describe the roa column),1023524,1.61
