@@ -6,3 +6,4 @@ scikit-learn
 pygam
 matplotlib
 xgboost
+shap
