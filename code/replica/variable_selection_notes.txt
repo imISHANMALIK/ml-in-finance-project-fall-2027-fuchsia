@@ -1,0 +1,94 @@
+VARIABLE SELECTION NOTES  (record of the analysis done in this session)
+=====================================================================
+All AUCs are from the leak-free walk-forward test (train 2007..Y-1, test Y) of the Logistic GAM
+unless stated otherwise. Numbers come from runs in /tmp/res_final, res_12, res_16, res_9.
+
+1. IMPUTATION CHANGES
+---------------------
+- Firm's own earlier value is now used first (firm_history_fill), then group medians
+  (sector x legal form -> sector -> legal form -> global). Walk-forward, past data only.
+  Effect on AUC: none (GAM 2011 AUC 0.8290 with and without; other years within 0.0001).
+  It filled 135,225 of 290,369 missing ratio cells before the medians ran.
+- Extra accounting identities in fin_acc (each holds on >= 99.98% of complete rows):
+  ROE = profit*100/eqty_tot (fills ~72,900 missing ROE), COGS = revenue - operating profit,
+  ROA = operating profit*100/assets, profit = ROE*equity/100, wc_net = current assets - short-term debt.
+  Missing ratio cells fell from 290,369 to 233,767. No AUC change (ROE is not a final variable).
+- Candidate identities rejected because they do not hold: asset-total sums (~15% satisfied),
+  profit/financing sums (<1%), debt component sums.
+
+2. CANDIDATE POOL
+-----------------
+21 deck variables (18 ratios + 3 level indicators) + 15 extra ratios = 36 ratios, plus two
+panel/target variables: asset_growth (this year's assets / same firm's last year - 1) and
+sector_risk (smoothed sector default rate from EARLIER years only). equity_ratio (equity/assets,
+= 1 - liab_to_asset) was built for one test only.
+
+3. UNIVARIATE AUC (orientation-free, 0.5 = no signal), 36 ratios
+----------------------------------------------------------------
+Top:   ocf_to_liab .764, ocf_to_debt .764, ocf_ratio .762, ocf_to_assets .759,
+       Adj_NetIncome_to_Assets .754, dscr .742, liab_to_asset .740, asset_coverage .738,
+       ebitda_to_assets .737, ebit_to_assets/roa .733, eqty_tot .729, debt_to_asset .720,
+       ebit_to_interest .716, net_margin .713, ebitda_margin .712, operating/gross_margin .702
+Mid:   tie .678, Liabilities_TangibleAssets_Ratio .646, cash_ratio .622, tangible_to_assets .616,
+       wc_to_assets .614, current_ratio .613, AR_to_assets .597, payables_to_cogs .589, quick_ratio .587
+Weak:  interest_to_revenue .572, cash_and_equiv .571, cash_to_assets .565, intangible_to_assets .540,
+       debt_to_networth .531, asst_tot .527, roe .525, bank_debt_share .514, asset_turnover_ratio .506
+Six candidates from the proposed table (all kept rows / 2008+ only):
+       liab_to_tang .646/.650, asset_growth .635/.648, wc_to_assets .614/.616,
+       AR_to_assets .597/.601, sector_risk .578/.582, interest_to_revenue .572/.572
+
+4. VIF (36-ratio set; cutoff 5)
+-------------------------------
+Extreme: gross_margin, operating_margin (4e11); ebit_to_assets, roa (7e6)
+High:    ebitda_margin 162, ebitda_to_assets 17.5, liab_to_asset 16.9, debt_to_asset 16.3,
+         ocf_to_liab 9.9, ocf_to_debt 9.5, Adj_NetIncome_to_Assets 8.4, ocf_to_assets 6.2
+Low (24): quick_ratio 4.5, eqty_tot 4.0, asst_tot 3.8, net_margin 3.5, current_ratio 3.05, cash_ratio 3.0,
+         interest_to_revenue 2.9, tangible_to_assets 2.9, ocf_ratio 2.6, cash_and_equiv 2.1,
+         cash_to_assets 2.0, wc_to_assets 2.0, AR_to_assets 1.95, asset_coverage 1.9,
+         asset_turnover_ratio 1.9, dscr 1.7, Liabilities_TangibleAssets_Ratio 1.6, debt_to_networth 1.5,
+         roe 1.5, bank_debt_share 1.3, intangible_to_assets 1.25, payables_to_cogs 1.1,
+         ebit_to_interest 1.1, tie 1.0
+Correlation pruning (drop weaker-AUC member of |corr| >= 0.7 pairs) leaves a pool of 28.
+Final-set VIFs: the 12-variable set has max VIF 1.56; added on top of the 12, the new ones are
+interest_to_revenue 2.41, AR_to_assets 1.50, wc_to_assets 1.26, sector_risk 1.09, asset_growth 1.02.
+NOTE: VIF only sees linear overlap. Rank (Spearman) overlap matters more for this GAM, which bins
+each ratio by rank: wc_to_assets vs current_ratio 0.91; asset_coverage vs eqty_tot 0.81;
+ebit_to_interest vs Adj_NetIncome_to_Assets 0.81; net_margin vs Adj_NetIncome_to_Assets 0.79;
+AR_to_assets vs asset_turnover_ratio 0.66; interest_to_revenue vs asset_turnover_ratio 0.56;
+sector_risk <= 0.33; asset_growth <= 0.12.
+
+5. WALK-FORWARD GAM AUC BY MODEL SIZE
+-------------------------------------
+Test year   deck 8   12 vars   16 vars   9 proposed
+2008        .8206    .8192     .8250     .8291
+2009        .8178    .8199     .8311     .8337
+2010        .8113    .8143     .8265     .8260
+2011        .8290    .8304     .8425     .8415
+average     .8197    .8210     .8313     .8326
+XGBoost on the same features stays ~0.006-0.007 above the GAM in 2011 (e.g. .8471 on the 9).
+- 12 vars = deck 8 + dscr, asset_coverage, ebit_to_interest, net_margin.
+- 16 vars = the 12 + AR_to_assets, interest_to_revenue, sector_risk, asset_growth.
+- 9 proposed = equity_ratio, ocf_to_liab, sector_risk, AR_to_assets, asset_growth,
+  Adj_NetIncome_to_Assets, Liabilities_TangibleAssets_Ratio, wc_to_assets, interest_to_revenue.
+  6 of the 9 are also in the 16; equity_ratio, ocf_to_liab, wc_to_assets are not.
+
+6. WHY equity_ratio, ocf_to_liab, wc_to_assets WERE NOT IN THE 16
+-----------------------------------------------------------------
+Not because they tested badly. equity_ratio (= 1 - liab_to_asset, VIF 16.9) and ocf_to_liab
+(VIF 9.9) failed the "remove VIF above 5" cut; wc_to_assets was skipped because it ranks firms
+almost like current_ratio (0.91). Those VIFs came from the 36-ratio set, where they had near-twins.
+The 9-variable test containing all three gave the best average AUC, so the VIF cut was probably
+too strict.
+
+7. CONCLUSIONS AND CAVEATS
+--------------------------
+- The 9-variable set matches the 16 (0.8326 vs 0.8313; the difference is within noise) with
+  7 fewer variables and smoother curves. Both beat the deck's 8 by ~0.012-0.013.
+- Any 2011-heavy comparison favours extra variables; the variables were also chosen using the same
+  walk-forward years, so the gains are somewhat optimistic.
+- Not tested: which individual variables in the 16 can be dropped. Suggested next step: forward
+  selection by walk-forward AUC over the 19-variable pool (16 + equity_ratio, ocf_to_liab,
+  wc_to_assets), stopping when the gain is below ~0.001.
+- Winsorization alpha (0.5% per tail) is hand-picked; the deck compares 0.5/1/2.5/5% by eye.
+  A sweep of those values through the walk-forward AUC has not been run.
+- GAM curves for the 19 variables, colour-coded by group: results/pdp/gam_curves_19.png

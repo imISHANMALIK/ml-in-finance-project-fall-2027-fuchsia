@@ -7,7 +7,6 @@ from sklearn.metrics import roc_auc_score, roc_curve
 from predictor import calibrate_2
 from preprocessor import FINAL_VARS
 
-# ------------------------------------------------------------------ style
 SURFACE, INK, INK2, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#e6e5e1"
 BLUE, ORANGE, AQUA, RED = "#2a78d6", "#eb6834", "#1baf7a", "#e34948"
 MODEL = {"GAM": dict(color=BLUE, ls="-", lw=2.2, label="GAM (final)"),
@@ -53,15 +52,13 @@ def _save(fig, path):
     _plt().close(fig)
 
 
-QUANT_X = "Firms ranked by {} (lowest → highest)"
+QUANT_X = "Firms ranked by {}"
 
 
-# ------------------------------------------------------------------ slide 9
 def identities_table(rows, out_dir):
     pd.DataFrame(rows).to_csv(out_dir / "table_accounting_identities.csv", index=False)
 
 
-# ----------------------------------------------------------------- slide 13
 def plot_winsorization(R_imp, var, alphas, path):
     plt = _plt()
     v = R_imp[var].replace([np.inf, -np.inf], np.nan).dropna()
@@ -75,21 +72,17 @@ def plot_winsorization(R_imp, var, alphas, path):
         ax.yaxis.set_major_formatter(FuncFormatter(lambda t, _: f"{int(t):,}"))
         if i == 0:
             ax.set_ylabel("Number of firm-years")
-            ax.text(0.97, 0.9, "one extreme value\nstretches the axis", transform=ax.transAxes,
-                    ha="right", va="top", fontsize=7.5, color=INK2)
     fig.suptitle(f"Capping outliers: {NICE.get(var, var)}", x=0.01, ha="left", fontsize=11,
                  fontweight="bold", color=INK)
     _save(fig, path)
 
 
-# ----------------------------------------------------------------- slide 15
 def vif_table(Xw, out_dir):
     corr = Xw[FINAL_VARS].corr()
     vif = pd.Series(np.diag(np.linalg.pinv(corr.values)), index=FINAL_VARS, name="vif")
     vif.sort_values(ascending=False).to_csv(out_dir / "table_vif.csv", header=True, index_label="variable")
 
 
-# ------------------------------------------------------------ slide 17 / 21-24
 def _lowess_panel(ax, m, name, small=False):
     k = m["k"]
     x = np.arange(k) / k
@@ -108,12 +101,12 @@ def _lowess_panel(ax, m, name, small=False):
 
 def plot_lowess_grid(meta, path):
     plt = _plt()
-    fig, axs = plt.subplots(4, 4, figsize=(15, 12.5))
+    fig, axs = plt.subplots(3, 3, figsize=(13, 10.5))
     for ax, c in zip(axs.ravel(), FINAL_VARS):
         _lowess_panel(ax, meta[c], NICE[c], small=True)
     h, l = axs[0, 0].get_legend_handles_labels()
     fig.legend(h, l, loc="upper right", ncol=2, bbox_to_anchor=(0.995, 1.0))
-    fig.suptitle("Default rate by variable: 50 equal-size firm buckets and the smoothed curve fed to the GAM",
+    fig.suptitle("LOWESS curves",
                  x=0.01, ha="left", fontsize=11, fontweight="bold", color=INK)
     fig.tight_layout(rect=(0, 0, 1, 0.94))
     fig.savefig(path, dpi=DPI)
@@ -131,7 +124,6 @@ def plot_lowess_single(meta, out_dir):
         _save(fig, d / f"lowess_{c}.png")
 
 
-# -------------------------------------------------------------- slides 20-24
 def _pdp_panel(ax, gam, i, name, small=False):
     XX = gam.generate_X_grid(term=i)
     pdep, ci = gam.partial_dependence(term=i, X=XX, width=0.95)
@@ -139,19 +131,19 @@ def _pdp_panel(ax, gam, i, name, small=False):
     ax.fill_between(XX[:, i], ci[:, 0], ci[:, 1], color=BLUE, alpha=0.16, linewidth=0, label="95% confidence band")
     ax.plot(XX[:, i], pdep, color=BLUE, lw=2.2, label="Effect on default risk")
     ax.set_title(name)
-    ax.set_xlabel("Smoothed default rate (higher = riskier firm)" if not small else "Smoothed default rate")
+    ax.set_xlabel("Smoothed default rate")
     ax.set_ylabel("Effect on log-odds of default")
     ax.xaxis.set_major_formatter(PercentFormatter(1.0, decimals=1))
 
 
 def plot_partial_dependence(gam, path):
     plt = _plt()
-    fig, axs = plt.subplots(4, 4, figsize=(15, 12.5))
+    fig, axs = plt.subplots(3, 3, figsize=(13, 10.5))
     for i, (ax, c) in enumerate(zip(axs.ravel(), FINAL_VARS)):
         _pdp_panel(ax, gam, i, NICE[c], small=True)
     h, l = axs[0, 0].get_legend_handles_labels()
     fig.legend(h, l, loc="upper right", ncol=2, bbox_to_anchor=(0.995, 1.0))
-    fig.suptitle("What the final GAM learned from each variable (above zero = raises default risk)",
+    fig.suptitle("Partial dependence",
                  x=0.01, ha="left", fontsize=11, fontweight="bold", color=INK)
     fig.tight_layout(rect=(0, 0, 1, 0.94))
     fig.savefig(path, dpi=DPI)
@@ -169,33 +161,31 @@ def plot_pdp_single(gam, out_dir):
         _save(fig, d / f"pdp_{c}.png")
 
 
-# ----------------------------------------------------------------- slide 18
 def plot_walk_forward_roc(roc_data, wf_rows, path):
     plt = _plt()
     fig, axs = plt.subplots(2, 2, figsize=(10, 8.4), sharex=True, sharey=True)
     for ax, ty in zip(axs.ravel(), sorted(roc_data)):
         y, p = roc_data[ty]
         ax.plot([0, 1], [0, 1], color=MUTED, lw=0.9, ls=(0, (4, 3)))
-        for name in ("Logit", "DT", "GAM"):           # GAM drawn last, on top
+        for name in ("Logit", "DT", "GAM"):
             fpr, tpr, _ = roc_curve(y, p[name])
             st = MODEL[name]
             ax.plot(fpr, tpr, color=st["color"], ls=st["ls"], lw=st["lw"],
                     label=f"{st['label']}  (AUC {roc_auc_score(y, p[name]):.3f})")
-        ax.set_title(f"Test year {ty}  (trained on 2007–{ty - 1})")
+        ax.set_title(f"Test year {ty}")
         ax.legend(loc="lower right")
         ax.set_box_aspect(1)
     for ax in axs[1]:
         ax.set_xlabel("False positive rate")
     for ax in axs[:, 0]:
         ax.set_ylabel("True positive rate")
-    fig.suptitle("The GAM ranks risky firms best in every test year", x=0.01, ha="left", fontsize=11,
+    fig.suptitle("Walk-forward ROC", x=0.01, ha="left", fontsize=11,
                  fontweight="bold", color=INK)
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     fig.savefig(path, dpi=DPI)
     plt.close(fig)
 
 
-# ----------------------------------------------------------------- slide 19
 def bootstrap_roc_curves(y, preds, n_boot, seed=0):
     rng = np.random.default_rng(seed)
     n = len(y)
@@ -232,7 +222,6 @@ def plot_bootstrap_roc(boot, n_boot, path):
     plt.close(fig)
 
 
-# ----------------------------------------------------------------- slide 26
 def plot_calibration_step1(cal_meta, path):
     plt = _plt()
     fig, ax = plt.subplots(figsize=(7, 4.2))
@@ -246,8 +235,8 @@ def _calib_curve(ax, cal_meta):
     ax.scatter(np.arange(k) / k, cal_meta["raw_bin_pd"], s=16, color=MUTED, alpha=0.75, linewidths=0,
                label="Actual default rate per bucket")
     ax.plot(cal_meta["xs"], cal_meta["ys"], color=BLUE, lw=2.2, label="Smoothed (LOWESS)")
-    ax.set_title("Calibration step 1: predicted risk → actual default rate")
-    ax.set_xlabel("Firms ranked by model score, 2011 (lowest → highest risk)")
+    ax.set_title("Calibration step 1")
+    ax.set_xlabel("Firms ranked by model score")
     ax.set_ylabel("Actual default rate")
     _pct(ax, decimals=0)
     ax.set_xlim(-0.02, 1.02)
@@ -258,7 +247,7 @@ def plot_calibration(cal_meta, tab, y11, pred_test, auc11, path):
     plt = _plt()
     fig, axs = plt.subplots(1, 3, figsize=(15.5, 4.8))
     _calib_curve(axs[0], cal_meta)
-    axs[0].set_title("Step 1: score → actual default rate")
+    axs[0].set_title("Step 1")
     axs[0].legend(loc="upper left")
     ax = axs[1]
     top = max(tab.mean_raw_gam.max(), tab.actual_default_rate.max()) * 1.05
@@ -275,14 +264,13 @@ def plot_calibration(cal_meta, tab, y11, pred_test, auc11, path):
     fpr, tpr, _ = roc_curve(y11, pred_test)
     ax.plot([0, 1], [0, 1], color=MUTED, lw=0.9, ls=(0, (4, 3)))
     ax.plot(fpr, tpr, color=BLUE, lw=2.2)
-    ax.set_title(f"ROC, trained 2007–2010, tested 2011 (AUC {auc11:.3f})")
+    ax.set_title(f"ROC 2011 (AUC {auc11:.3f})")
     ax.set_xlabel("False positive rate")
     ax.set_ylabel("True positive rate")
     ax.set_box_aspect(1)
     _save(fig, path)
 
 
-# ----------------------------------------------------------------- slide 27
 def plot_calibration_step2(base_rate, world_rate, path):
     plt = _plt()
     p = np.linspace(0, 1, 401)
@@ -292,10 +280,9 @@ def plot_calibration_step2(base_rate, world_rate, path):
         ax.plot(p, calibrate_2(p, 0.1, T), color=MUTED, lw=0.8, alpha=0.6)
     ax.plot(p, calibrate_2(p, base_rate, world_rate), color=BLUE, lw=2.4,
             label=f"Used: {base_rate:.2%} sample rate → {world_rate:.1%} real-world rate")
-    ax.text(0.5, 0.55, "grey curves: other target\nbase rates (illustration)", fontsize=7.5, color=INK2)
     ax.set_xlabel("Model output probability")
     ax.set_ylabel("Final PD")
-    ax.set_title("Calibration step 2: Bayesian base-rate adjustment")
+    ax.set_title("Calibration step 2")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.legend(loc="lower right")

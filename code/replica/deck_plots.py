@@ -17,7 +17,10 @@ NICE = {"current_ratio": "Current ratio", "Adj_NetIncome_to_Assets": "Net income
         "asset_turnover_ratio": "Asset turnover", "tie": "Times interest earned",
         "cash_and_equiv": "Cash & equivalents", "eqty_tot": "Total equity",
         "Liabilities_TangibleAssets_Ratio": "Liabilities / tangible assets",
-        "ocf_ratio": "Operating cash flow ratio"}
+        "ocf_ratio": "Operating cash flow ratio", "dscr": "Debt service coverage",
+        "asset_coverage": "Asset coverage", "ebit_to_interest": "EBIT / interest", "net_margin": "Net margin",
+        "AR_to_assets": "Receivables / assets", "interest_to_revenue": "Interest / revenue",
+        "sector_risk": "Sector default rate", "asset_growth": "Asset growth"}
 GRIDX = np.linspace(0, 1, 201)
 DPI = 160
 
@@ -105,7 +108,7 @@ def _lowess_panel(ax, m, name, small=False):
 
 def plot_lowess_grid(meta, path):
     plt = _plt()
-    fig, axs = plt.subplots(2, 4, figsize=(15, 6.6))
+    fig, axs = plt.subplots(3, 3, figsize=(13, 10.5))
     for ax, c in zip(axs.ravel(), FINAL_VARS):
         _lowess_panel(ax, meta[c], NICE[c], small=True)
     h, l = axs[0, 0].get_legend_handles_labels()
@@ -143,7 +146,7 @@ def _pdp_panel(ax, gam, i, name, small=False):
 
 def plot_partial_dependence(gam, path):
     plt = _plt()
-    fig, axs = plt.subplots(2, 4, figsize=(15, 6.6))
+    fig, axs = plt.subplots(3, 3, figsize=(13, 10.5))
     for i, (ax, c) in enumerate(zip(axs.ravel(), FINAL_VARS)):
         _pdp_panel(ax, gam, i, NICE[c], small=True)
     h, l = axs[0, 0].get_legend_handles_labels()

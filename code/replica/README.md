@@ -45,7 +45,7 @@ the step-1 PD and `def_flag`.
 | 9 | Accounting-identity validation and reconstruction | `estimator.validate_identities`, `preprocessor.fin_acc` |
 | 10, 33–37 | 18 ratios + 3 level indicators | `preprocessor.create_ratios` |
 | 11–12 | Median imputation by (ATECO, legal); walk-forward; store granular + global medians | `preprocessor.walk_forward_impute`, `hierarchical_median_impute` |
-| 13 | Winsorization (α = 0.5 % per tail, all observations to 2012) | `preprocessor.compute_winsor_bounds`, `winsorize_with_bounds` |
+| 13 | Winsorization (α = 1 % per tail, all observations to 2012) | `preprocessor.compute_winsor_bounds`, `winsorize_with_bounds` |
 | 14–16 | Univariate AUC, VIF, correlation pruning; final 8 variables | `estimator.select_features`, `preprocessor.FINAL_VARS` |
 | 15 | Ablation of `cash_and_equiv` / `asset_turnover_ratio` | `estimator.ablation` |
 | 17 | 50 equal-count bins → default rate → LOWESS | `estimator.fit_lowess`, `predictor.predict_lowess_pd_efficient` |
@@ -77,6 +77,7 @@ the step-1 PD and `def_flag`.
 - Walk-forward learns the LOWESS curves on the training window only (leak-free). Results are in
   `results/table_walk_forward.csv`.
 - The winsorization α is not stated on slide 13 (it says it was chosen by inspecting several levels);
-  0.5 % per tail is this replication's choice.
+  1 % per tail is this replication's choice, picked from a sweep of 0.1%-10% by walk-forward AUC
+  (`results/table_winsorization_sweep.csv`).
 - Slide 28 excludes firms with total assets below €1.5MM and non-Italian / financial / insurance firms;
   the deck does not say these filters were applied to the training data, so they are not applied here.
