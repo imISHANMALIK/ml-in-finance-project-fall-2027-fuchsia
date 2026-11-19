@@ -11,7 +11,7 @@ LOWESS_PKL = ARTIFACT_DIR / "meta_data_for_lowess_final.pkl"
 GAM_PKL = ARTIFACT_DIR / "final_gam_model.pkl"
 CALIBRATION_PKL = ARTIFACT_DIR / "calibration_metadata.pkl"
 
-WORLD_RATE = 0.028
+WORLD_RATE = 0.025
 
 
 def predict_lowess_pd_efficient(raw_values, metadata):
