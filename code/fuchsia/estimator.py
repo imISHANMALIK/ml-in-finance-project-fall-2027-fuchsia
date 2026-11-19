@@ -30,16 +30,16 @@ from preprocessor import (ALL_VARS, ARTIFACT_DIR, FINAL_VARS, KEYS, MEDIAN_PKL, 
 
 warnings.filterwarnings("ignore")
 
-K = 50                                   # equal-count bins (slide 17)
-# LOWESS window in number of firm-years (frac = value / N); chosen by inspecting curves (slide 17)
+K = 50                                   # equal-count bins
+# LOWESS window in number of firm-years (frac = value / N); chosen by inspecting curves
 LOWESS_WINDOW = dict(current_ratio=100000, Adj_NetIncome_to_Assets=110000, asset_turnover_ratio=170000,
                      tie=83000, cash_and_equiv=160000, eqty_tot=100000,
                      Liabilities_TangibleAssets_Ratio=120000, ocf_ratio=110000,
                      dscr=110000, asset_coverage=110000, ebit_to_interest=110000, net_margin=110000,
                      AR_to_assets=110000, interest_to_revenue=110000, sector_risk=110000, asset_growth=110000)
 CALIBRATION_WINDOW = 120000
-VIF_HI, CORR_HI = 5.0, 0.70              # slide 14 selection thresholds
-N_BOOT = 200                             # slide 19
+VIF_HI, CORR_HI = 5.0, 0.70              # selection thresholds
+N_BOOT = 200
 XGB_PARAMS = dict(n_estimators=300, max_depth=3, learning_rate=0.05, subsample=0.8, colsample_bytree=0.8,
                   tree_method="hist", n_jobs=4, random_state=0, eval_metric="logloss")   # untuned, our choice
 
@@ -54,7 +54,7 @@ def section(title):
     print("\n" + "=" * 78 + f"\n{title}\n" + "=" * 78, flush=True)
 
 
-# ------------------------------------------------------------------ slide 9
+# ------------------------------------------------------------------
 def validate_identities(raw):
     def check(name, lhs, rhs, tol):
         ok = lhs.notna() & rhs.notna() & np.isfinite(lhs) & np.isfinite(rhs)
@@ -69,14 +69,14 @@ def validate_identities(raw):
                   raw.rev_operating - raw.COGS, 1.0),
             check("ROA = prof_operations*100/asst_tot", raw.roa, raw.prof_operations * 100 / raw.asst_tot, 0.01),
             check("ROE = profit*100/eqty_tot", raw.roe, raw.profit * 100 / raw.eqty_tot, 0.01),
-            check("ROA = profit*100/asst_tot   (slide 36 definition)", raw.roa,
+            check("ROA = profit*100/asst_tot", raw.roa,
                   raw.profit * 100 / raw.asst_tot, 0.01),
             check("COGS = rev_operating - prof_operations", raw.COGS, raw.rev_operating - raw.prof_operations, 1.0),
             check("wc_net = asst_current - debt_st", raw.wc_net, raw.asst_current - raw.debt_st, 1.0),
         ]
 
 
-# ------------------------------------------------------------- slides 6-8
+# -------------------------------------------------------------
 def create_def_flag(df):
     n0 = len(df)
     d = df[df.stmt_date != "2012-12-31"].copy()
@@ -92,7 +92,7 @@ def create_def_flag(df):
     return d, dict(removed_2012=int(n_2012), removed_post_default=int(post_default.sum()))
 
 
-# ----------------------------------------------------------- slides 14-16
+# -----------------------------------------------------------
 def select_features(X, y, out_dir):
     auc_uni = pd.Series({c: roc_auc_score(y, X[c]) for c in X.columns})
     auc_uni = np.maximum(auc_uni, 1 - auc_uni).sort_values(ascending=False)     # orientation-free
@@ -129,7 +129,7 @@ def select_features(X, y, out_dir):
                 dropped=[dict(dropped=a, kept=b, corr=c) for a, b, c in removed])
 
 
-# ---------------------------------------------------------------- slide 17
+# ----------------------------------------------------------------
 def fit_lowess(x, y, frac, k=K):
     order = np.argsort(x, kind="stable")
     xs_, ys_ = x[order], y[order]
@@ -154,7 +154,7 @@ def new_gam(n_feat):
     return LogisticGAM(reduce(operator.add, [s(i, n_splines=20, lam=0.1) for i in range(n_feat)]))
 
 
-# ---------------------------------------------------------------- slide 18
+# ----------------------------------------------------------------
 def walk_forward_comparison(R, R_imp, y, years, n_total, out_dir):
     print("  windows: train 2007..Y-1 -> test Y.   LOWESS curves are learned on the training window only")
     rows, pred2011, extra = [], {}, {}
@@ -186,16 +186,16 @@ def walk_forward_comparison(R, R_imp, y, years, n_total, out_dir):
             if test_y == 2011:
                 pred2011[variant] = dict(p=p, y=yte)
                 extra["meta_2011"], extra["Xw_2011"] = meta, Xw             # curves + clipping from 2007-2010 only
-                extra["gam_2007_2010"], extra["F2011"] = gam, Fte           # calibration GAM (slide 26)
+                extra["gam_2007_2010"], extra["F2011"] = gam, Fte           # calibration GAM
     tab = pd.DataFrame(rows)
     print("\n" + tab.round(4).to_string(index=False))
-    print("\nDeck (slide 18) GAM/Logit/DT: 2008 .8282/.8078/.8141  2009 .8229/.8015/.8072  "
+    print("\nDeck GAM/Logit/DT: 2008 .8282/.8078/.8141  2009 .8229/.8015/.8072  "
           "2010 .8166/.7933/.8001  2011 .8316/.8102/.8110")
     tab.to_csv(out_dir / "table_walk_forward.csv", index=False)
     return rows, pred2011, extra
 
 
-# ---------------------------------------------------------------- slide 19
+# ----------------------------------------------------------------
 def bootstrap_auc(pred2011, out_dir, n_boot=N_BOOT, seed=0):
     rng = np.random.default_rng(seed)
     rows = []
@@ -213,7 +213,7 @@ def bootstrap_auc(pred2011, out_dir, n_boot=N_BOOT, seed=0):
     return rows
 
 
-# ---------------------------------------------------------------- slide 15
+# ----------------------------------------------------------------
 def ablation(Xw, y, years, meta):
     tr, te = years <= 2010, years == 2011
     Ftr, Fte = apply_lowess_all(Xw[tr], meta), apply_lowess_all(Xw[te], meta)
@@ -229,7 +229,7 @@ def ablation(Xw, y, years, meta):
     return out
 
 
-# ------------------------------------------------------------ slides 26-27
+# ------------------------------------------------------------
 def calibrate(p_cal, y_cal, pred_test, y11, base_rate, n_total, out_dir):
     auc11 = roc_auc_score(y11, pred_test)
     log(f"calibration GAM (train 2007-2009) test AUC on 2011 = {auc11:.4f}; curve fitted on 2010 only")
@@ -275,7 +275,7 @@ def estimator(raw, out_dir):
     res["load"] = dict(rows=len(raw), firms=int(raw["id"].nunique()),
                        max_stmt=str(raw.stmt_date.max().date()), max_default=str(raw.def_date.max().date()))
 
-    section("1. ACCOUNTING-IDENTITY VALIDATION + RECONSTRUCTION  (slide 9)")
+    section("1. ACCOUNTING-IDENTITY VALIDATION + RECONSTRUCTION")
     res["identities"] = validate_identities(raw)
     deck_plots.identities_table(res["identities"], out_dir)
     before = raw[["prof_operations", "rev_operating"]].isna().sum()
@@ -285,7 +285,7 @@ def estimator(raw, out_dir):
                                         rev_operating=int(before.rev_operating - after.rev_operating))
     log(f"reconstruction filled {res['reconstruction_filled']}")
 
-    section("2. ASSUMPTIONS, REMOVALS AND TARGET  (slides 6-8)")
+    section("2. ASSUMPTIONS, REMOVALS AND TARGET")
     d, removed = create_def_flag(raw)
     y = d.def_flag.values
     years = d.year
@@ -300,7 +300,7 @@ def estimator(raw, out_dir):
                          defaults=int(y.sum()), base_rate=base_rate,
                          by_year=by_year.reset_index().to_dict("records"))
 
-    section("3. RATIOS  (slides 10, 33-37)")
+    section("3. RATIOS")
     R_all = create_ratios(raw)                  # every row incl. 2012: needed for winsor bounds + scoring
     log(f"{len(ALL_VARS)} variables built: {ALL_VARS}")
     sector_rates, sector_glob = sector_rates_table(d["ateco_sector"], y)     # final table, stored for scoring
@@ -310,14 +310,14 @@ def estimator(raw, out_dir):
     miss = R.apply(lambda c: (c.isna() | np.isinf(c)).mean() * 100).round(2)
     print("  % missing-or-inf in kept rows (top 8):\n" + miss.sort_values(ascending=False).head(8).to_string())
 
-    section("4. WALK-FORWARD IMPUTATION: firm's own past value first, then medians  (slides 11-12)")
+    section("4. WALK-FORWARD IMPUTATION: firm's own past value first, then medians")
     R_imp = walk_forward_impute(R, d[KEYS], years, log=log, firm_ids=d["id"])
     R_imp = R_imp.fillna(R_imp.median())          # first-year sector_risk / first-year asset_growth: no past
     medians = compute_medians(R_imp, d[KEYS])
     medians["sector_rates"], medians["sector_global"] = sector_rates, sector_glob   # "after all nulls are imputed ... store the medians"
     res["imputation_cells_filled"] = int(R.isna().sum().sum())
 
-    section(f"5. WINSORIZATION  (slide 13)  alpha = {WINSOR_ALPHA:.1%} per tail, all observations to 2012")
+    section(f"5. WINSORIZATION  alpha = {WINSOR_ALPHA:.1%} per tail, all observations to 2012")
     bounds = compute_winsor_bounds(R_all, WINSOR_ALPHA)
     Xw = winsorize_with_bounds(R_imp, bounds)
     deck_plots.plot_winsorization(R_imp, "Adj_NetIncome_to_Assets", [0.005, 0.01, 0.025, 0.05],
@@ -327,24 +327,24 @@ def estimator(raw, out_dir):
     print(btab.round(4).to_string())
     btab.to_csv(out_dir / "table_winsor_bounds.csv")
 
-    section("6. FEATURE SELECTION  (slides 14-16)")
+    section("6. FEATURE SELECTION")
     res["selection"] = select_features(Xw, y, out_dir)
     deck_plots.vif_table(Xw, out_dir)
 
-    section("7. MODEL SELECTION: walk-forward  Logit vs Decision Tree vs Logistic GAM  (slides 17-18)")
+    section("7. MODEL SELECTION: walk-forward  Logit vs Decision Tree vs Logistic GAM")
     res["walk_forward"], pred2011, extra = walk_forward_comparison(R, R_imp, y, years.values, len(d), out_dir)
     deck_plots.plot_walk_forward_roc(extra["roc"], res["walk_forward"], out_dir / "fig_walk_forward_roc.png")
 
-    section(f"8. BOOTSTRAP AUC, {N_BOOT} resamples of the 2011 test set  (slide 19)")
+    section(f"8. BOOTSTRAP AUC, {N_BOOT} resamples of the 2011 test set")
     res["bootstrap"] = bootstrap_auc(pred2011, out_dir)
     pB = pred2011["A_leak_free"]
     boot = deck_plots.bootstrap_roc_curves(pB["y"], {k: pB["p"][k] for k in ("GAM", "Logit", "DT")}, N_BOOT)
     deck_plots.plot_bootstrap_roc(boot, N_BOOT, out_dir / "fig_bootstrap_roc.png")
 
-    section("8b. ABLATION with simple logistic regression, train<=2010 test 2011  (slide 15)")
+    section("8b. ABLATION with simple logistic regression, train<=2010 test 2011")
     res["ablation"] = ablation(extra["Xw_2011"], y, years.values, extra["meta_2011"])
 
-    section("9. FINAL MODEL: Logistic GAM on all kept firm-years  (slides 20-25)")
+    section("9. FINAL MODEL: Logistic GAM on all kept firm-years")
     meta = fit_lowess_all(Xw, y, len(d))           # final deployed model: curves on all kept rows
     F_all = apply_lowess_all(Xw, meta)
     final_gam = new_gam(len(FINAL_VARS)).fit(F_all, y)
@@ -356,14 +356,14 @@ def estimator(raw, out_dir):
     res["final_gam"] = dict(n=len(y), edof=float(st["edof"]), loglik=float(st["loglikelihood"]),
                             AIC=float(st["AIC"]), AICc=float(st["AICc"]),
                             pseudo_r2_mcfadden=float(st["pseudo_r2"]["McFadden"]))
-    print("Deck slide 25: N=835016  EDoF 143.382  LogLik -48467.06  AIC 97220.884  Pseudo R2 0.1922")
+    print("Deck: N=835016  EDoF 143.382  LogLik -48467.06  AIC 97220.884  Pseudo R2 0.1922")
     (out_dir / "final_gam_summary.txt").write_text(buf.getvalue())
     deck_plots.plot_lowess_grid(meta, out_dir / "fig_lowess_curves.png")
     deck_plots.plot_partial_dependence(final_gam, out_dir / "fig_partial_dependence.png")
     deck_plots.plot_lowess_single(meta, out_dir)
     deck_plots.plot_pdp_single(final_gam, out_dir)
 
-    section("10. CALIBRATION  (slides 26-27)")
+    section("10. CALIBRATION")
     tr_c, ca_c, te_c = years.values <= 2009, years.values == 2010, years.values == 2011
     Xc = winsorize_with_bounds(R_imp, compute_winsor_bounds(R[tr_c], WINSOR_ALPHA))      # limits from 2007-2009 only
     meta_c = fit_lowess_all(Xc[tr_c], y[tr_c], len(d))                                    # curves from 2007-2009 only
@@ -372,7 +372,7 @@ def estimator(raw, out_dir):
     p_te = gam_c.predict_proba(apply_lowess_all(Xc[te_c], meta_c))                        # untouched test year 2011
     cal_meta, res["calibration"] = calibrate(p_cal, y[ca_c], p_te, y[te_c], base_rate, len(d), out_dir)
 
-    section("11. DEPLOYMENT: save artifacts, score every firm-year with predictor.score  (slide 30)")
+    section("11. DEPLOYMENT: save artifacts, score every firm-year with predictor.score")
     ARTIFACT_DIR.mkdir(exist_ok=True)
     for path, obj in ((ARTIFACT_DIR / "meta_data_for_lowess_final.pkl", meta),
                       (MEDIAN_PKL, medians), (WINSOR_PKL, bounds),

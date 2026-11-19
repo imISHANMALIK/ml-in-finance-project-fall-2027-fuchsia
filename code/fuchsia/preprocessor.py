@@ -12,18 +12,18 @@ WINSOR_PKL = ARTIFACT_DIR / "winsor_bounds.pkl"
 KEYS = ["ateco_sector", "legal_struct"]
 WINSOR_ALPHA = 0.01           # fraction trimmed in each tail; 1% chosen from the sweep in results/table_winsorization_sweep.csv
 
-# Every variable built from the statements (slides 10, 33-37): 18 ratios + 3 level indicators,
+# Every variable built from the statements: 18 ratios + 3 level indicators,
 # plus EXTRA_VARS (15 additional ratios, not in the deck)
 ALL_VARS = [
-    # liquidity (slide 33)
+    # liquidity
     "quick_ratio", "cash_ratio", "ocf_ratio", "current_ratio",
-    # leverage (slide 34)
+    # leverage
     "debt_to_asset", "liab_to_asset", "Liabilities_TangibleAssets_Ratio", "debt_to_networth",
-    # coverage (slide 35)
+    # coverage
     "dscr", "asset_coverage", "ebit_to_interest", "tie",
-    # profitability (slide 36)
+    # profitability
     "roa", "roe", "operating_margin", "ebit_to_assets", "Adj_NetIncome_to_Assets", "asset_turnover_ratio",
-    # level indicators (slide 37)
+    # level indicators
     "eqty_tot", "cash_and_equiv", "asst_tot",
 ]
 EXTRA_VARS = [   # not in the deck
@@ -40,7 +40,7 @@ FINAL_VARS = ["ocf_ratio", "asset_coverage", "Adj_NetIncome_to_Assets", "AR_to_a
               "Liabilities_TangibleAssets_Ratio", "interest_to_revenue", "current_ratio", "sector_risk"]
 
 
-# --------------------------------------------------------------- slide 9
+# ---------------------------------------------------------------
 def _fill(df, target, value, need, require_nonzero=()):
     m = df[target].isna()
     for c in need:
@@ -72,7 +72,7 @@ def fin_acc(df):
     return df
 
 
-# ------------------------------------------------------- slides 10, 33-37
+# -------------------------------------------------------
 def safe_divide(x, y):
     with np.errstate(all="ignore"):
         return x.astype(float) / y.astype(float)
@@ -168,7 +168,7 @@ def map_sector(sector, rates, glob):
     return sector.map(rates).fillna(glob).astype(float)
 
 
-# ------------------------------------------------------------- slide 13
+# -------------------------------------------------------------
 def compute_winsor_bounds(R, alpha=WINSOR_ALPHA):
     bounds = {}
     for c in R.columns:
@@ -186,7 +186,7 @@ def winsorize_with_bounds(R, bounds):
     return out
 
 
-# --------------------------------------------------------- slides 11-12
+# ---------------------------------------------------------
 def compute_medians(R, keys):
     Rb = R.replace([np.inf, -np.inf], np.nan)
     D = pd.concat([keys[KEYS], Rb], axis=1)
