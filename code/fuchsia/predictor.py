@@ -11,12 +11,9 @@ LOWESS_PKL = ARTIFACT_DIR / "meta_data_for_lowess_final.pkl"
 GAM_PKL = ARTIFACT_DIR / "final_gam_model.pkl"
 CALIBRATION_PKL = ARTIFACT_DIR / "calibration_metadata.pkl"
 
-WORLD_RATE = 0.028            # slide 27: Banca d'Italia, Q1-2013 annualised default rate
-
+WORLD_RATE = 0.025            
 
 def predict_lowess_pd_efficient(raw_values, metadata):
-    """Quantile-bucket position of each value -> LOWESS curve (slide 17). Used both for the
-    variable transforms and for calibration step 1."""
     raw_values = np.asarray(raw_values, dtype=float)
     bin_mins = np.asarray(metadata["bin_mins"])
     bin_maxs = np.asarray(metadata["bin_maxs"])
@@ -32,18 +29,15 @@ def predict_lowess_pd_efficient(raw_values, metadata):
 
 
 def apply_lowess_all(R, metadata_dict, cols=FINAL_VARS):
-    """LOWESS-transform every model variable -> (n, len(cols)) design matrix."""
     return np.column_stack([predict_lowess_pd_efficient(R[c].values, metadata_dict[c]) for c in cols])
 
 
 def calibrate_2(pred, S, T=WORLD_RATE):
-    """Bayesian base-rate adjustment from sample base rate S to world rate T (slide 27)."""
     pred = np.asarray(pred, dtype=float)
     return T * pred * (1 - S) / (S * (1 - pred) + pred * T - S * T)
 
 
 def score(df, artifacts=None):
-    """Score a raw statement frame. Returns raw GAM PD, calibration step 1 and the final PD."""
     if artifacts is None:
         artifacts = {}
         for name, path in (("lowess", LOWESS_PKL), ("gam", GAM_PKL), ("calibration", CALIBRATION_PKL)):

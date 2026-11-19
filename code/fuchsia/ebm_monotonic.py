@@ -1,15 +1,3 @@
-"""EBM with monotonic constraints vs the free EBM.
-
-    python3 ebm_monotonic.py [train_csv] [out_dir]
-
-A monotonic constraint tells the model: "if this ratio goes up, risk may only go one way (never zigzag)".
-Direction per ratio is taken from the training data (sign of the Spearman correlation with default),
-and the curves are smoothed a little too (smoothing_rounds). Additive EBMs only (interactions=0).
-
-Outputs (default out_dir = results/ebm/):
-    fig_ebm_monotonic_curves.png   free EBM (grey) vs monotone EBM (green) for all 8 ratios
-    table_ebm_monotonic.csv        direction forced per ratio, AUC free vs monotone (2011 test)
-"""
 import sys
 import warnings
 from pathlib import Path
@@ -31,7 +19,6 @@ HERE = Path(__file__).resolve().parent
 
 
 def directions(Xtr, ytr):
-    """+1 = risk may only rise with the ratio, -1 = may only fall (sign of Spearman with default)."""
     rng = np.random.default_rng(0)
     idx = rng.choice(len(ytr), 200000, replace=False)
     return [int(np.sign(spearmanr(Xtr[c].values[idx], ytr[idx])[0])) or 1 for c in FINAL_VARS]

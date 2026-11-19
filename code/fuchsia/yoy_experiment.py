@@ -1,17 +1,3 @@
-"""
-yoy_experiment.py -- EXTENSION (does not touch the core pipeline).
-
-Question: do year-over-year (YoY) change features raise walk-forward AUC of the Logistic GAM?
-
-Usage:  python yoy_experiment.py <train_csv> [output_dir]      (default output: ./results_yoy)
-
-It reuses the core code (estimator / preprocessor / predictor) unchanged to build the same cleaned,
-imputed, winsorized ratios, then adds YoY change features and runs the same walk-forward test
-(train 2007..Y-1, test Y, Y = 2008..2011) for:
-    baseline : the 8 final variables                      (should reproduce the core GAM numbers)
-    + YoY    : the 8 final variables + YoY change features
-Both LOWESS variants are run: A leak-free (curves from training years only), B full-sample (as in core).
-"""
 import sys
 from pathlib import Path
 
@@ -32,10 +18,6 @@ YOY_LOWESS_WINDOW = 100000           # same order of magnitude as the core windo
 
 
 def yoy_changes(raw, R_all):
-    """Current ratio minus the same firm's previous-year ratio (NaN if no statement exactly one year earlier).
-
-    Only the *previous* statement is used, so there is no look-ahead.
-    """
     k = pd.DataFrame({"id": raw["id"].values, "date": raw["stmt_date"].values}, index=raw.index)
     order = k.sort_values(["id", "date"]).index
     ks = k.loc[order]

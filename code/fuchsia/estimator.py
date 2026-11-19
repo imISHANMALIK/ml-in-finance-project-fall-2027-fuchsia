@@ -56,7 +56,6 @@ def section(title):
 
 # ------------------------------------------------------------------ slide 9
 def validate_identities(raw):
-    """Check each accounting identity on rows where every variable is present (slide 9)."""
     def check(name, lhs, rhs, tol):
         ok = lhs.notna() & rhs.notna() & np.isfinite(lhs) & np.isfinite(rhs)
         sat = (lhs[ok] - rhs[ok]).abs() <= tol
@@ -79,13 +78,6 @@ def validate_identities(raw):
 
 # ------------------------------------------------------------- slides 6-8
 def create_def_flag(df):
-    """Align each default with the statement that would have been available to predict it.
-
-    * rows with statement date 2012-12-31 are dropped (slide 7)
-    * default in Jun-Dec of year Y -> flag the Dec-31 (Y-1) statement; Jan-May -> Dec-31 (Y-2)
-      (5-month reporting lag, slides 6 and 8)
-    * statements after the flagged one are post-default and removed (slide 7)
-    """
     n0 = len(df)
     d = df[df.stmt_date != "2012-12-31"].copy()
     n_2012 = n0 - len(d)
@@ -102,7 +94,6 @@ def create_def_flag(df):
 
 # ----------------------------------------------------------- slides 14-16
 def select_features(X, y, out_dir):
-    """Univariate AUC, VIF split, correlation pruning of high-VIF variables (slides 14-15)."""
     auc_uni = pd.Series({c: roc_auc_score(y, X[c]) for c in X.columns})
     auc_uni = np.maximum(auc_uni, 1 - auc_uni).sort_values(ascending=False)     # orientation-free
     print("Univariate AUROC (all kept firm-years):\n" + auc_uni.round(4).to_string())
@@ -140,7 +131,6 @@ def select_features(X, y, out_dir):
 
 # ---------------------------------------------------------------- slide 17
 def fit_lowess(x, y, frac, k=K):
-    """K equal-count bins -> default rate per bin -> LOWESS (quantile mapping + smoothing)."""
     order = np.argsort(x, kind="stable")
     xs_, ys_ = x[order], y[order]
     edges = np.linspace(0, len(x), k + 1, dtype=int)
@@ -166,12 +156,6 @@ def new_gam(n_feat):
 
 # ---------------------------------------------------------------- slide 18
 def walk_forward_comparison(R, R_imp, y, years, n_total, out_dir):
-    """Train 2007..Y-1, test Y (Y = 2008..2011) for Logit, Decision Tree and Logistic GAM.
-
-    The LOWESS curves AND the winsorization limits are learned on the training window only
-    (leak-free: the test year is clipped with limits computed from earlier years). Returns the table plus
-    the 2011 objects needed by the bootstrap, ablation and calibration steps.
-    """
     print("  windows: train 2007..Y-1 -> test Y.   LOWESS curves are learned on the training window only")
     rows, pred2011, extra = [], {}, {}
     for variant in ("A_leak_free",):
@@ -231,7 +215,6 @@ def bootstrap_auc(pred2011, out_dir, n_boot=N_BOOT, seed=0):
 
 # ---------------------------------------------------------------- slide 15
 def ablation(Xw, y, years, meta):
-    """Why cash_and_equiv / asset_turnover_ratio stay although their individual AUC is low."""
     tr, te = years <= 2010, years == 2011
     Ftr, Fte = apply_lowess_all(Xw[tr], meta), apply_lowess_all(Xw[te], meta)
     out = []
@@ -248,9 +231,6 @@ def ablation(Xw, y, years, meta):
 
 # ------------------------------------------------------------ slides 26-27
 def calibrate(p_cal, y_cal, pred_test, y11, base_rate, n_total, out_dir):
-    """Leak-free calibration. Step 1: the curve is fitted on the CALIBRATION year's predictions
-    (p_cal, y_cal = 2010, from a 2007-2009 model) and evaluated on a different, later year
-    (pred_test, y11 = 2011, same model). Step 2: Bayesian base-rate adjustment to the 2.8% world rate."""
     auc11 = roc_auc_score(y11, pred_test)
     log(f"calibration GAM (train 2007-2009) test AUC on 2011 = {auc11:.4f}; curve fitted on 2010 only")
     cal_meta = fit_lowess(p_cal, y_cal, CALIBRATION_WINDOW / n_total)

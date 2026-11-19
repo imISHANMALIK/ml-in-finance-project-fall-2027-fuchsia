@@ -42,7 +42,6 @@ FINAL_VARS = ["ocf_ratio", "asset_coverage", "Adj_NetIncome_to_Assets", "AR_to_a
 
 # --------------------------------------------------------------- slide 9
 def _fill(df, target, value, need, require_nonzero=()):
-    """Fill NaN `target` with `value` where all `need` columns are present (and nonzero ones are != 0)."""
     m = df[target].isna()
     for c in need:
         m &= df[c].notna()
@@ -54,8 +53,6 @@ def _fill(df, target, value, need, require_nonzero=()):
 
 
 def fin_acc(df):
-    """Reconstruct missing values with accounting identities (slide 9 + extra identities).
-    Each identity below holds on >= 99.98% of complete rows (see validate_identities)."""
     df = df.copy()
     # prof_operations = rev_operating - COGS ; = ROA * assets
     _fill(df, "prof_operations", lambda d: d["rev_operating"] - d["COGS"], ["rev_operating", "COGS"])
@@ -77,13 +74,11 @@ def fin_acc(df):
 
 # ------------------------------------------------------- slides 10, 33-37
 def safe_divide(x, y):
-    """x / y with NaN and +-inf left in place (handled later by imputation / winsorization)."""
     with np.errstate(all="ignore"):
         return x.astype(float) / y.astype(float)
 
 
 def create_ratios(df, sector_rates=None, sector_global=None):
-    """Return a DataFrame (same index as df) with the 38 variables in ALL_VARS."""
     debt_total = df["debt_st"] + df["debt_lt"]
     liabilities = df["asst_tot"] - df["eqty_tot"]
     R = pd.DataFrame(index=df.index)
@@ -138,8 +133,6 @@ def create_ratios(df, sector_rates=None, sector_global=None):
 
 # ------------------------------------------- panel / target-based variables
 def asset_growth(df):
-    """Total assets / the same firm's previous-year total assets - 1 (NaN if no statement for year-1).
-    Uses only the past, so it is leak-free. Needs columns id, stmt_date, asst_tot."""
     yr = pd.to_datetime(df["stmt_date"]).dt.year
     order = np.lexsort((yr.values, df["id"].values))
     S = pd.DataFrame({"id": df["id"].values[order], "yr": yr.values[order],
@@ -153,8 +146,6 @@ def asset_growth(df):
 
 
 def sector_risk_walk_forward(sector, y, years, strength=100):
-    """Smoothed default rate of the firm's ATECO sector using only EARLIER years' labels
-    (rate = (defaults + strength*global) / (n + strength)). The first year has no past -> NaN."""
     out = pd.Series(np.nan, index=sector.index)
     d = pd.DataFrame({"s": sector.values, "y": np.asarray(y), "yr": years.values}, index=sector.index)
     for yr in sorted(d.yr.unique())[1:]:
@@ -167,7 +158,6 @@ def sector_risk_walk_forward(sector, y, years, strength=100):
 
 
 def sector_rates_table(sector, y, strength=100):
-    """Final per-sector smoothed default rate on ALL training rows (stored for scoring new firms)."""
     d = pd.DataFrame({"s": sector.values, "y": np.asarray(y)})
     glob = float(d.y.mean())
     st = d.groupby("s").y.agg(["sum", "count"])
@@ -180,7 +170,6 @@ def map_sector(sector, rates, glob):
 
 # ------------------------------------------------------------- slide 13
 def compute_winsor_bounds(R, alpha=WINSOR_ALPHA):
-    """Per-variable (lower, upper) quantile bounds on finite observed values."""
     bounds = {}
     for c in R.columns:
         v = R[c].replace([np.inf, -np.inf], np.nan).dropna()
@@ -190,7 +179,6 @@ def compute_winsor_bounds(R, alpha=WINSOR_ALPHA):
 
 
 def winsorize_with_bounds(R, bounds):
-    """Replace +-inf by the bound, then clip to [lower, upper]."""
     out = R.copy()
     for col, p in bounds.items():
         lo, hi = p["lower_clip_value"], p["upper_clip_value"]
@@ -200,7 +188,6 @@ def winsorize_with_bounds(R, bounds):
 
 # --------------------------------------------------------- slides 11-12
 def compute_medians(R, keys):
-    """Granular (ATECO x legal), ATECO-only, legal-only and global medians (slide 12 flowchart)."""
     Rb = R.replace([np.inf, -np.inf], np.nan)
     D = pd.concat([keys[KEYS], Rb], axis=1)
     cols = list(R.columns)
@@ -217,7 +204,6 @@ def _lookup(keys, med, on):
 
 
 def hierarchical_median_impute(R, keys, median_metadata):
-    """Fill NaN ratios: granular -> ATECO -> legal structure -> global (slide 12)."""
     cols = list(R.columns)
     g = _lookup(keys, median_metadata["granular_medians"], KEYS)
     a = _lookup(keys, median_metadata["ateco_medians"], ["ateco_sector"])
@@ -230,8 +216,6 @@ def hierarchical_median_impute(R, keys, median_metadata):
 
 
 def firm_history_fill(R, ids, years):
-    """Fill each NaN ratio with the same firm's most recent earlier non-missing value (forward fill
-    within firm, ordered by year, so only the past is used). +-inf cells are left untouched."""
     order = np.lexsort((years.values, ids.values))
     S = R.iloc[order].replace([np.inf, -np.inf], np.nan)
     filled = S.groupby(ids.values[order]).ffill().reindex(R.index)
@@ -239,9 +223,6 @@ def firm_history_fill(R, ids, years):
 
 
 def walk_forward_impute(R, keys, years, firm_ids, log=print):
-    """Training-time imputation (slide 12): each year is imputed with medians computed only from
-    earlier years; the very first year uses its own data. A firm's own earlier
-    value is used first (firm_history_fill) and medians only fill what is still missing."""
     Rf = firm_history_fill(R, firm_ids, years)
     log(f"firm history filled {int(R.isna().sum().sum() - Rf.isna().sum().sum()):,} of "
         f"{int(R.isna().sum().sum()):,} missing ratio cells")
@@ -259,11 +240,6 @@ def walk_forward_impute(R, keys, years, firm_ids, log=print):
 
 # ------------------------------------------------------------ inference
 def preprocessor(df, median_metadata=None, bounds=None):
-    """Raw statements -> imputed + winsorized ratios (DataFrame with ALL_VARS columns).
-
-    Steps (deck slide 30): reconstruct + create ratios, impute with historical medians,
-    winsorize. Stored artifacts are loaded from disk unless passed in.
-    """
     if median_metadata is None:
         with open(MEDIAN_PKL, "rb") as f:
             median_metadata = pickle.load(f)

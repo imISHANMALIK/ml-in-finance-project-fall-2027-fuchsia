@@ -1,21 +1,3 @@
-"""Explainability comparison: Logistic GAM (partial dependence) vs XGBoost (SHAP).
-
-Why this file exists: the proposal chooses the GAM over XGBoost mainly for interpretability.
-This script shows that argument with evidence, on the same 8 ratios and the same data split
-(train 2007-2010, test 2011, leak-free LOWESS curves, exactly like the walk-forward step).
-
-    python3 explainability_comparison.py [train_csv] [out_dir]
-
-Outputs (default out_dir = results/explainability/):
-    fig1_gam_vs_xgb_curves.png     per-ratio effect on default risk: one exact GAM curve vs SHAP cloud
-    fig2_feature_importance.png    which ratios matter, for both models, in the same units
-    fig3_single_firm_explanation.png   why ONE firm got its score: GAM (exact) vs SHAP (approximate)
-    fig4_interpretability_metrics.png  numbers: how monotonic and how stable each explanation is
-    table_explainability_metrics.csv   the numbers behind fig 2 and fig 4 (+ AUC of both models)
-
-Needs: pygam, xgboost, shap  (see requirements.txt). The first run builds the cleaned data
-(~1-2 min) and caches it in out_dir/cache.pkl; later runs reuse it.
-"""
 import sys
 import time
 import pickle
@@ -48,7 +30,6 @@ def log(msg):
 
 # --------------------------------------------------------------------------- data
 def build_data(csv_path, cache):
-    """Same cleaning as estimator.py steps 0-5: target, ratios, walk-forward imputation, winsorization."""
     if cache.exists():
         log(f"loading cached data {cache.name}")
         with open(cache, "rb") as f:
@@ -71,7 +52,6 @@ def build_data(csv_path, cache):
 
 # --------------------------------------------------------------------------- models
 def gam_terms(gam, F):
-    """Exact additive contribution of every term (log-odds). Sum + intercept = the model's logit."""
     return np.column_stack([gam.partial_dependence(term=i, X=F) for i in range(F.shape[1])])
 
 
@@ -93,7 +73,6 @@ def fit_models(data):
 
 
 def explain(m):
-    """GAM contributions and SHAP values for the same random sample of 2011 firm-years."""
     rng = np.random.default_rng(SEED)
     idx = np.sort(rng.choice(len(m["Xte"]), size=min(N_SHAP, len(m["Xte"])), replace=False))
     Xs, Fs = m["Xte"].iloc[idx].reset_index(drop=True), m["Fte"][idx]
@@ -110,7 +89,6 @@ def explain(m):
 
 
 def gam_curve(m, ex, var, n=140):
-    """Exact GAM effect on a grid of RAW ratio values (+ 95% band), centred like the SHAP values."""
     i = FINAL_VARS.index(var)
     x = ex["Xs"][var].values
     grid = np.unique(np.quantile(x, np.linspace(0.01, 0.99, n)))
@@ -123,7 +101,6 @@ def gam_curve(m, ex, var, n=140):
 
 # --------------------------------------------------------------------------- metrics
 def binned(x, v, n_bins=N_BINS):
-    """Equal-count bins of x -> (median x, median v, std of v within the bin)."""
     order = np.argsort(x, kind="stable")
     parts = np.array_split(order, n_bins)
     return (np.array([np.median(x[p]) for p in parts]), np.array([np.median(v[p]) for p in parts]),
@@ -131,7 +108,6 @@ def binned(x, v, n_bins=N_BINS):
 
 
 def roughness(curve):
-    """Total up-and-down movement / net range. 1.0 = perfectly monotonic, bigger = more wiggly."""
     rng = curve.max() - curve.min()
     return float(np.abs(np.diff(curve)).sum() / rng) if rng > 0 else 1.0
 
@@ -228,7 +204,6 @@ def fig_importance(tab, path):
 
 
 def fig_firm(m, ex, path):
-    """Waterfall for one defaulting firm: GAM contributions add up exactly; SHAP is an attribution."""
     plt = _plt()
     p_gam = ex["gam_prob"]
     d_idx = np.where(ex["y"] == 1)[0]
@@ -267,8 +242,6 @@ def fig_firm(m, ex, path):
 
 
 def fig_metrics(tab, auc, path):
-    """Same ratio value -> one answer (GAM) or many (XGBoost). Wiggliness is kept in the CSV only:
-    the GAM's LOWESS-based curves are not always smoother than the binned SHAP medians."""
     plt = _plt()
     t = tab.sort_values("xgb_spread")
     y = np.arange(len(t))

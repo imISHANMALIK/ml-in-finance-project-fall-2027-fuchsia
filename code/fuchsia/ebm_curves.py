@@ -1,16 +1,3 @@
-"""Explainable Boosting Machine (EBM) curves, next to the Logistic GAM.
-
-    python3 ebm_curves.py [train_csv] [out_dir]
-
-An EBM is a GAM trained with boosting: still one curve per ratio, so it stays explainable.
-Same data split as explainability_comparison.py (train 2007-2010, test 2011, raw winsorized ratios).
-
-Outputs (default out_dir = results/ebm/):
-    fig_ebm_curves.png            the 8 EBM curves (with 95% bands) over the GAM curves
-    fig_ebm_vs_gam_vs_xgb_auc.png AUC of GAM, EBM (additive), EBM (+interactions), XGBoost on 2011
-    table_ebm_auc.csv             the AUC numbers
-Needs: interpret (pip install interpret). Reuses the cached data of explainability_comparison.py.
-"""
 import sys
 import warnings
 from pathlib import Path
@@ -39,7 +26,6 @@ def fit_ebm(data, interactions):
 
 
 def ebm_curve(ebm, var):
-    """Step curve (bin edges, score, 95% band) of the EBM term for one ratio."""
     d = ebm.explain_global().data(FINAL_VARS.index(var))
     edges = np.asarray(d["names"], dtype=float)
     s, lo, hi = (np.asarray(d[k], dtype=float) for k in ("scores", "lower_bounds", "upper_bounds"))
