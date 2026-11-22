@@ -18,9 +18,10 @@ LOWESS_PKL = ARTIFACT_DIR / "meta_data_for_lowess_final.pkl"
 GAM_PKL = ARTIFACT_DIR / "final_gam_model.pkl"
 CALIBRATION_PKL = ARTIFACT_DIR / "calibration_metadata.pkl"
 
-WORLD_RATE = 0.0196
+SAMPLE_RATE = 0.013576    
+WORLD_RATE = 0.0196       
 
-SHIP = "raw"
+SHIP = "bayes"
 
 PD_FLOOR, PD_CEIL = 1e-6, 1 - 1e-6
 
@@ -73,6 +74,7 @@ def prepare(df, median_metadata):
     for c in ("id", "stmt_date"):
         if c not in out.columns:
             out[c] = np.nan
+
     if ROW_INDEPENDENT:
         out = out.drop(columns=["id"])
     return out
@@ -96,12 +98,16 @@ def score(df, artifacts=None):
     step2 = calibrate_2(step1, cal["S"], cal["T"])
     shifted = calibrate_2(raw_pd, cal["S"], WORLD_RATE)
 
-    final = {"raw": raw_pd, "step1": step1, "step2": step2, "shifted": shifted}[SHIP]
+    bayes = calibrate_2(raw_pd, SAMPLE_RATE, WORLD_RATE)
+
+    final = {"raw": raw_pd, "bayes": bayes, "step1": step1,
+             "step2": step2, "shifted": shifted}[SHIP]
     final = np.clip(np.asarray(final, dtype=float), PD_FLOOR, PD_CEIL)
     final = np.nan_to_num(final, nan=cal["S"])
 
-    return pd.DataFrame({"pd_raw_gam": raw_pd, "pd_step1": step1, "pd_step2": step2,
-                         "pd_shifted": shifted, "pd_final": final}, index=df.index)
+    return pd.DataFrame({"pd_raw_gam": raw_pd, "pd_bayes": bayes, "pd_step1": step1,
+                         "pd_step2": step2, "pd_shifted": shifted,
+                         "pd_final": final}, index=df.index)
 
 
 def base_rate():
